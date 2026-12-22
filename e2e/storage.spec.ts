@@ -1,12 +1,6 @@
-import { expect, test, type Page } from "@playwright/test"
-import { allowSaving, blockSaving, button, cannotSave, expectOpen, moduleList } from "./helpers"
+import { expect, test } from "@playwright/test"
+import { allowSaving, blockSaving, button, cannotSave, expectOpen, moduleList, openWithStored } from "./helpers"
 
-const KEY = "course-tracker"
-const openWithStored = async (page: Page, stored: string) => {
-  await page.goto("./")
-  await page.evaluate(([key, stored]) => localStorage.setItem(key!, stored!), [KEY, stored])
-  await page.reload()
-}
 
 test("a failed save of a Done mark says so until saving works again", async ({ page }) => {
   await page.goto("./")

@@ -1,6 +1,9 @@
 export type Module = { id: string; title: string; html: string; notes: string; done: boolean }
 
 /** List position is the Course order. */
+/** What the learner writes on the edit page. */
+export type ModuleText = Pick<Module, "title" | "html">
+
 export type Tracker = { version: 1; modules: Module[]; lastBackupAt: string | null }
 
 const STARTING_TITLES = [
@@ -34,12 +37,12 @@ export function firstModuleToOpen(tracker: Tracker): Module | undefined {
   return tracker.modules.find((m) => !m.done) ?? tracker.modules[0]
 }
 
-export function addModule(tracker: Tracker, { title, html }: Pick<Module, "title" | "html">): Tracker {
+export function addModule(tracker: Tracker, { title, html }: ModuleText): Tracker {
   const module: Module = { id: crypto.randomUUID(), title: title.trim(), html, notes: "", done: false }
   return { ...tracker, modules: [...tracker.modules, module] }
 }
 
-export function editModule(tracker: Tracker, id: string, { title, html }: Pick<Module, "title" | "html">): Tracker {
+export function editModule(tracker: Tracker, id: string, { title, html }: ModuleText): Tracker {
   return updateModule(tracker, id, { title: title.trim(), html })
 }
 

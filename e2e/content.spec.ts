@@ -1,10 +1,10 @@
 import { readFileSync } from "node:fs"
 import { expect, test, type Page } from "@playwright/test"
-import { button, expectOpen, heading, inList, openSettings, rows, title, warning } from "./helpers"
+import { button, expectOpen, heading, inList, KEY, openSettings, openWithStored, rows, title, warning } from "./helpers"
 
 const sampleEmail = readFileSync(new URL("./fixtures/sample-email.html", import.meta.url), "utf8")
 const editor = (page: Page) => page.getByRole("textbox", { name: "Content" })
-const lesson = (page: Page) => page.getByRole("article")
+const shownContent = (page: Page) => page.getByRole("article")
 
 const editContent = async (page: Page, module = "Pick your path") => {
   await openSettings(page)
@@ -34,11 +34,7 @@ const saveAndRead = async (page: Page, module = "Pick your path") => {
 }
 const storeContent = async (page: Page, html: string) => {
   const modules = [{ id: "a", title: "Pick your path", html, notes: "My notes", done: false }]
-  await page.evaluate(
-    (tracker) => localStorage.setItem("course-tracker", tracker),
-    JSON.stringify({ version: 1, modules, lastBackupAt: null })
-  )
-  await page.reload()
+  await openWithStored(page, JSON.stringify({ version: 1, modules, lastBackupAt: null }))
 }
 
 test.beforeEach(({ page }) => page.goto("./"))
@@ -46,7 +42,7 @@ test.beforeEach(({ page }) => page.goto("./"))
 test("a messy lesson email keeps its formatting when pasted, saved, read and reloaded", async ({ page }) => {
   await editContent(page)
   await paste(page, sampleEmail)
-  const expectLesson = async (place: ReturnType<typeof lesson>) => {
+  const expectSampleEmail = async (place: ReturnType<typeof shownContent>) => {
     await expect(place.getByRole("heading", { name: "Sample lesson email" })).toBeVisible()
     await expect(place.getByRole("heading", { name: "Install it" })).toBeVisible()
     await expect(place.locator("strong")).toHaveText("one small task")
@@ -54,13 +50,13 @@ test("a messy lesson email keeps its formatting when pasted, saved, read and rel
     await expect(place.locator("ul > li > ul > li")).toHaveText("and it is not empty")
     await expect(place.locator("ol > li")).toHaveText(["First step", "Second step"])
     await expect(place.locator("li code")).toHaveText("config.json")
-    await expect(place.locator("img, table, [style]:not(.ProseMirror)")).toHaveCount(0)
+    await expect(place.locator("img, table, [style]")).toHaveCount(0)
   }
-  await expectLesson(editor(page))
+  await expectSampleEmail(editor(page))
   await saveAndRead(page)
-  await expectLesson(lesson(page))
+  await expectSampleEmail(shownContent(page))
   await page.reload()
-  await expectLesson(lesson(page))
+  await expectSampleEmail(shownContent(page))
 
   await openSettings(page)
   await expect(rows(page).nth(1)).toHaveText(/^1Pick your pathAdded/)
@@ -71,11 +67,11 @@ test("quotes are kept, and code with one element per line stays one block", asyn
   await pasteRaw(
     page,
     `<blockquote>Keep it small</blockquote>
-     <pre><div>if (ready) {</div><div>  go()</div><div><br></div><div>}</div></pre><pre>one<br>two</pre>`
+     <pre><div>if (ready) {</div><div>  go()</div><div><br></div><div>}</div></pre><pre>one<br>two</pre><pre><span style="display:block">a</span><span style="display:block">b</span></pre>`
   )
   await saveAndRead(page)
-  await expect(lesson(page).locator("blockquote")).toHaveText("Keep it small")
-  expect(await lesson(page).locator("pre").allTextContents()).toEqual(["if (ready) {\n  go()\n\n}", "one\ntwo"])
+  await expect(shownContent(page).locator("blockquote")).toHaveText("Keep it small")
+  expect(await shownContent(page).locator("pre").allTextContents()).toEqual(["if (ready) {\n  go()\n\n}", "one\ntwo", "a\nb"])
 })
 
 test("the blank space of an email's layout is left out", async ({ page }) => {
@@ -85,7 +81,68 @@ test("the blank space of an email's layout is left out", async ({ page }) => {
     `<table><tr><td>&nbsp;</td></tr><tr><td><img src="x.png"></td></tr><tr><td><p>First</p><p><br></p><p>Second</p></td></tr></table>`
   )
   await saveAndRead(page)
-  await expect(lesson(page).locator("p")).toHaveText(["First", "Second"])
+  await expect(shownContent(page).locator("p")).toHaveText(["First", "Second"])
+})
+
+test("text in an email's table cells and centred parts stays apart", async ({ page }) => {
+  await editContent(page)
+  await pasteRaw(
+    page,
+    `<table><tr><td>Tool</td><td>Use</td></tr><tr><td><table><tr><td>Inner</td></tr></table></td><td>B</td></tr></table>
+     <center>One</center><center>Two</center><span style="display: block">Three</span><span style="display:block">Four</span>`
+  )
+  await saveAndRead(page)
+  const texts = ["Tool", "Use", "Inner", "B", "One", "Two", "Three", "Four"]
+  await expect(shownContent(page).locator("p")).toHaveText(texts)
+})
+
+test("a formatted space between words is kept", async ({ page }) => {
+  await editContent(page)
+  await pasteRaw(page, "<p>one<b> </b>two<strong>&nbsp;</strong>three</p>")
+  await saveAndRead(page)
+  await expect(shownContent(page).locator("p")).toHaveText("one two three")
+})
+
+test("inline code can also be a link or bold", async ({ page }) => {
+  await editContent(page)
+  await pasteRaw(page, `<p><a href="https://example.com/a"><code>npx foo</code></a> <strong><code>npm i</code></strong></p>`)
+  await saveAndRead(page)
+  await expect(shownContent(page).getByRole("link").locator("code")).toHaveText("npx foo")
+  await expect(shownContent(page).locator("strong", { hasText: "npm i" })).toBeVisible()
+  await expect(shownContent(page).locator("code")).toHaveText(["npx foo", "npm i"])
+})
+
+test("list items can start with a code block or a heading", async ({ page }) => {
+  await editContent(page)
+  await pasteRaw(page, "<ol><li>Run<pre>npm i</pre></li><li><pre>npm t</pre></li><li><h3>Head</h3><p>text</p></li></ol>")
+  await saveAndRead(page)
+  await expect(shownContent(page).locator("ol")).toHaveCount(1)
+  await expect(shownContent(page).locator("ol > li")).toHaveText(["Runnpm i", "npm t", "Headtext"])
+})
+
+test("typed blank lines and spaces look the same when read, and reopening them isn't a change", async ({ page }) => {
+  await editContent(page)
+  await page.keyboard.type("One")
+  await page.keyboard.press("Enter")
+  await page.keyboard.press("Enter")
+  await page.keyboard.type("Two    spaced")
+  const look = (place: ReturnType<typeof shownContent>) =>
+    place.locator("p").evaluateAll((all) =>
+      all.map((p) => {
+        const text = document.createRange()
+        text.selectNodeContents(p)
+        return [p.clientHeight, p.textContent && Math.round(text.getBoundingClientRect().width)]
+      })
+    )
+  const inEditor = await look(editor(page))
+  await saveAndRead(page)
+  expect(await look(shownContent(page))).toEqual(inEditor)
+
+  await editContent(page)
+  await page.keyboard.type("x")
+  await page.keyboard.press("Backspace")
+  await button(page, "Cancel").click()
+  await expect(heading(page)).toHaveText("Settings")
 })
 
 test("only web and email links are kept, and they open in a new tab", async ({ page }) => {
@@ -97,9 +154,9 @@ test("only web and email links are kept, and they open in a new tab", async ({ p
      <a href="ftp://example.com">ftp</a> <a href="data:text/html,hi">data</a></p>`
   )
   await saveAndRead(page)
-  await expect(lesson(page).getByRole("link")).toHaveText(["web", "email"])
-  await expect(lesson(page)).toContainText("script relative ftp data")
-  const web = lesson(page).getByRole("link", { name: "web" })
+  await expect(shownContent(page).getByRole("link")).toHaveText(["web", "email"])
+  await expect(shownContent(page)).toContainText("script relative ftp data")
+  const web = shownContent(page).getByRole("link", { name: "web" })
   await expect(web).toHaveAttribute("target", "_blank")
   await expect(web).toHaveAttribute("rel", /noopener/)
   await expect(web).not.toHaveAttribute("class")
@@ -109,8 +166,8 @@ const unsafe = `<p onclick="window.ran = 1" style="position:fixed">Safe text</p>
   <script>window.ran = 1</script><svg onload="window.ran = 1"></svg><iframe srcdoc="<script>parent.ran = 1</script>"></iframe>
   <a href="javascript:window.ran = 1">Bad link</a>`
 const expectSafe = async (page: Page) => {
-  await expect(lesson(page)).toContainText("Safe text")
-  await expect(lesson(page).locator("img, script, svg:not(.lucide), iframe, a, [onclick], [style]")).toHaveCount(0)
+  await expect(shownContent(page)).toContainText("Safe text")
+  await expect(shownContent(page).locator("img, script, svg:not(.lucide), iframe, a, [onclick], [style]")).toHaveCount(0)
   expect(await page.evaluate(() => "ran" in window)).toBe(false)
 }
 
@@ -150,7 +207,7 @@ for (const [name, selector] of [
     await expect(editor(page).locator(selector)).toHaveCount(0)
     await toggle.click()
     await saveAndRead(page)
-    await expect(lesson(page).locator(selector)).toHaveText("Some text")
+    await expect(shownContent(page).locator(selector)).toHaveText("Some text")
   })
 }
 
@@ -165,31 +222,30 @@ test("a pasted heading of any level shows as active and can be turned into text"
 test("long code lines scroll inside their own block", async ({ page }) => {
   await editContent(page)
   await pasteRaw(page, `<pre>${"a long line ".repeat(60)}</pre>`)
-  const scrolls = (place: ReturnType<typeof lesson>) =>
+  const scrolls = (place: ReturnType<typeof shownContent>) =>
     place.locator("pre").evaluate((pre) => pre.scrollWidth > pre.clientWidth && pre.clientHeight < 80)
   expect(await scrolls(editor(page))).toBe(true)
   await saveAndRead(page)
-  expect(await scrolls(lesson(page))).toBe(true)
-  expect(await lesson(page).evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
+  expect(await scrolls(shownContent(page))).toBe(true)
+  expect(await shownContent(page).evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
 })
 
 test("Content looks the same on the Study screen as in the editor", async ({ page }) => {
   await editContent(page)
   await paste(page, sampleEmail)
-  const look = (place: ReturnType<typeof lesson>) =>
-    place.evaluate((el) => {
-      const root = el.matches(".content") ? el : el.querySelector(".content")!
-      return [...root.querySelectorAll("h2, p, pre, ul, ol, a, strong, code")]
+  const look = (place: ReturnType<typeof shownContent>) =>
+    place.evaluate((el) =>
+      [...el.querySelectorAll("h2, p, pre, ul, ol, a, strong, code")]
         .filter((el) => el.textContent)
         .map((el) => {
           const { fontSize, lineHeight, fontWeight, fontFamily, marginTop, color, backgroundColor } = getComputedStyle(el)
           return [el.tagName, fontSize, lineHeight, fontWeight, fontFamily, marginTop, color, backgroundColor].join(" ")
         })
-    })
+    )
   const inEditor = await look(editor(page))
   expect(inEditor.length).toBeGreaterThan(10)
   await saveAndRead(page)
-  expect(await look(lesson(page))).toEqual(inEditor)
+  expect(await look(shownContent(page))).toEqual(inEditor)
 })
 
 test("leaving asks first when only the Content changed, and not after changing it back", async ({ page }) => {
@@ -221,7 +277,7 @@ test("a Module without Content offers to add it", async ({ page }) => {
   await editor(page).click()
   await page.keyboard.type("A lesson")
   await saveAndRead(page, "Sandcastle")
-  await expect(lesson(page)).toContainText("A lesson")
+  await expect(shownContent(page)).toContainText("A lesson")
   await expect(button(page, "Add Content")).toHaveCount(0)
 })
 
@@ -241,5 +297,5 @@ test("editing Content leaves the Notes and Done mark alone", async ({ page }) =>
   await page.keyboard.type("New ")
   await saveAndRead(page)
   await expect(page.getByText("1 of 1 done", { exact: true })).toBeVisible()
-  expect(await page.evaluate(() => localStorage.getItem("course-tracker"))).toContain('"notes":"My notes"')
+  expect(await page.evaluate((key) => localStorage.getItem(key), KEY)).toContain('"notes":"My notes"')
 })

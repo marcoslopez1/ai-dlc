@@ -2,7 +2,7 @@ import type { Editor } from "@tiptap/core"
 import { EditorContent, useEditor, useEditorState } from "@tiptap/react"
 import { Bold, Heading2, List, ListOrdered, SquareCode } from "lucide-react"
 import { Toggle } from "@/components/ui/toggle"
-import { contentFormats, tidyEmail } from "./contentFormats"
+import { contentFormats, keepSpaces, tidyEmail } from "./contentFormats"
 
 type Props = { html: string; onChange: (html: string) => void; labelledBy: string; describedBy: string }
 
@@ -11,6 +11,7 @@ export function ContentEditor({ html, onChange, labelledBy, describedBy }: Props
   const editor = useEditor({
     extensions: contentFormats,
     content: html,
+    parseOptions: keepSpaces,
     editorProps: {
       attributes: {
         class: "content min-h-70 px-6 py-5 outline-none",
@@ -24,7 +25,7 @@ export function ContentEditor({ html, onChange, labelledBy, describedBy }: Props
     },
     onUpdate: ({ editor }) => onChange(contentOf(editor)),
   })
-  const active = useEditorState({
+  const formats = useEditorState({
     editor,
     selector: ({ editor }) => ({
       heading: editor.isActive("heading"),
@@ -34,23 +35,23 @@ export function ContentEditor({ html, onChange, labelledBy, describedBy }: Props
       codeBlock: editor.isActive("codeBlock"),
     }),
   })
-  const format = () => editor.chain().focus()
+  const command = () => editor.chain().focus()
   const tools = [
     {
       name: "Heading",
       Icon: Heading2,
-      active: active.heading,
-      toggle: () => (active.heading ? format().setParagraph().run() : format().setHeading({ level: 2 }).run()),
+      active: formats.heading,
+      toggle: () => (formats.heading ? command().setParagraph().run() : command().setHeading({ level: 2 }).run()),
     },
-    { name: "Bold", Icon: Bold, active: active.bold, toggle: () => format().toggleBold().run() },
-    { name: "Bulleted list", Icon: List, active: active.bulletList, toggle: () => format().toggleBulletList().run() },
+    { name: "Bold", Icon: Bold, active: formats.bold, toggle: () => command().toggleBold().run() },
+    { name: "Bulleted list", Icon: List, active: formats.bulletList, toggle: () => command().toggleBulletList().run() },
     {
       name: "Numbered list",
       Icon: ListOrdered,
-      active: active.orderedList,
-      toggle: () => format().toggleOrderedList().run(),
+      active: formats.orderedList,
+      toggle: () => command().toggleOrderedList().run(),
     },
-    { name: "Code block", Icon: SquareCode, active: active.codeBlock, toggle: () => format().toggleCodeBlock().run() },
+    { name: "Code block", Icon: SquareCode, active: formats.codeBlock, toggle: () => command().toggleCodeBlock().run() },
   ]
 
   return (

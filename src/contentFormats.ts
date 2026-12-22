@@ -1,6 +1,9 @@
-import { generateHTML, generateJSON } from "@tiptap/core"
+import { generateHTML, getSchema } from "@tiptap/core"
+import Code from "@tiptap/extension-code"
 import Heading from "@tiptap/extension-heading"
 import Link from "@tiptap/extension-link"
+import { ListItem } from "@tiptap/extension-list"
+import { DOMParser as SchemaParser, type ParseOptions } from "@tiptap/pm/model"
 import StarterKit from "@tiptap/starter-kit"
 
 const LINK_PROTOCOLS = ["http:", "https:", "mailto:"]
@@ -12,7 +15,19 @@ function isWebOrEmailLink(url: string): boolean {
 
 /** The formats that Content can hold. Everything else is dropped, wherever the Content comes from. */
 export const contentFormats = [
-  StarterKit.configure({ heading: false, link: false, strike: false, underline: false, trailingNode: false }),
+  StarterKit.configure({
+    code: false,
+    heading: false,
+    link: false,
+    listItem: false,
+    strike: false,
+    trailingNode: false,
+    underline: false,
+  }),
+  // Inline code can also be a link or bold.
+  Code.extend({ excludes: "" }),
+  // An item can start with a code block or a heading.
+  ListItem.extend({ content: "block+" }),
   // The Module's title is the page's only first-level heading.
   Heading.configure({ levels: [2, 3, 4] }).extend({
     parseHTML: () => [
@@ -32,21 +47,39 @@ export const contentFormats = [
   }),
 ]
 
+const schema = getSchema(contentFormats)
+
+/** Keeps every space: for Content made in the editor, where each one was typed. */
+export const keepSpaces: ParseOptions = { preserveWhitespace: true }
+
 /** Limits HTML from anywhere to the formats above, so that it is safe to show. */
-export function cleanContent(html: string): string {
-  return generateHTML(generateJSON(html, contentFormats), contentFormats)
+export function cleanContent(html: string, options?: ParseOptions): string {
+  const content = SchemaParser.fromSchema(schema).parse(parseHtml(html), options)
+  return generateHTML(content.toJSON(), contentFormats)
 }
 
-/** Prepares an email for pasting: whole code blocks, and none of the blank space of its layout. */
+/** Prepares an email for pasting: its layout becomes plain blocks, without the blank space, and code blocks stay whole. */
 export function tidyEmail(html: string): string {
-  const email = new DOMParser().parseFromString(html, "text/html")
+  const email = parseHtml(html)
+  // Otherwise the text of neighbouring cells would run together.
+  for (const layout of email.querySelectorAll("table, thead, tbody, tfoot, tr, td, th, caption, center, span")) {
+    if (layout instanceof HTMLSpanElement && layout.style.display !== "block") continue
+    const block = document.createElement("div")
+    block.append(...layout.childNodes)
+    layout.replaceWith(block)
+  }
   for (const pre of email.querySelectorAll("pre")) keepLines(pre)
 
-  const content = new DOMParser().parseFromString(cleanContent(email.body.innerHTML), "text/html")
-  for (const element of content.body.querySelectorAll("*:not(br, hr)")) {
-    if (!element.textContent.trim()) element.remove()
+  const content = parseHtml(cleanContent(email.innerHTML))
+  for (const block of content.querySelectorAll("p, h2, h3, h4, ul, ol, li, blockquote, pre")) {
+    if (!block.textContent.trim()) block.remove()
   }
-  return content.body.innerHTML
+  return content.innerHTML
+}
+
+/** Nothing in the HTML runs or loads while it is only parsed. */
+function parseHtml(html: string): HTMLElement {
+  return new DOMParser().parseFromString(html, "text/html").body
 }
 
 /** Emails often put each line of code in its own element, which would split the block. */

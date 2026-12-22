@@ -39,3 +39,10 @@ export const openSettings = async (page: Page) => {
   await expect(heading(page)).toHaveText("Settings")
 }
 export const warning = (page: Page) => page.getByRole("alertdialog", { name: "Leave without saving?" })
+
+export const KEY = "course-tracker"
+export const openWithStored = async (page: Page, stored: string) => {
+  await page.goto("./")
+  await page.evaluate(([key, stored]) => localStorage.setItem(key!, stored!), [KEY, stored])
+  await page.reload()
+}
