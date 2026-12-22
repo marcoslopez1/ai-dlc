@@ -8,6 +8,7 @@ const url = `http://localhost:${port}${path}`
 export default defineConfig({
   testDir: "e2e",
   fullyParallel: true,
+  workers: "100%",
   timeout: 15_000,
   use: { ...devices["Desktop Chrome"], baseURL: url, actionTimeout: 3_000 },
   webServer: {

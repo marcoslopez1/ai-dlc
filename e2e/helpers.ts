@@ -30,3 +30,12 @@ export const blockSaving = (page: Page) =>
 export const allowSaving = (page: Page) =>
   page.evaluate(() => (window as unknown as { allowSaving: () => void }).allowSaving())
 export const cannotSave = (page: Page) => page.getByRole("alert").filter({ hasText: "This browser can't save" })
+
+export const heading = (page: Page) => page.getByRole("heading", { level: 1 })
+export const title = (page: Page) => page.getByLabel("Title")
+export const rows = (page: Page) => page.getByRole("table", { name: "Modules" }).getByRole("row")
+export const openSettings = async (page: Page) => {
+  await button(page, "Settings").click()
+  await expect(heading(page)).toHaveText("Settings")
+}
+export const warning = (page: Page) => page.getByRole("alertdialog", { name: "Leave without saving?" })

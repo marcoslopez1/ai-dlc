@@ -24,6 +24,7 @@
   --border: oklch(0.922 0 0);
   --input: oklch(0.922 0 0);
   --ring: oklch(0.708 0 0);
+  --code: oklch(0.98 0 0);
   --radius: 0.625rem;
   --sidebar: oklch(0.985 0 0);
   --sidebar-foreground: oklch(0 0 0);
@@ -54,6 +55,7 @@
     --border: oklch(1 0 0 / 10%);
     --input: oklch(1 0 0 / 15%);
     --ring: oklch(0.556 0 0);
+    --code: oklch(0.2 0 0);
     --sidebar: oklch(0.205 0 0);
     --sidebar-foreground: oklch(0.985 0 0);
     --sidebar-accent: oklch(0.269 0 0);
@@ -88,6 +90,7 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
+  --color-code: var(--code);
   --color-sidebar: var(--sidebar);
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar-accent: var(--sidebar-accent);
@@ -102,5 +105,53 @@
   }
   body {
     @apply bg-background font-sans text-foreground antialiased;
+  }
+}
+
+/* Content, on the Study screen and in the editor */
+.content {
+  @apply text-base leading-7 wrap-break-word;
+
+  > * + * {
+    @apply mt-4;
+  }
+  :is(h2, h3, h4) {
+    @apply text-xl leading-snug font-semibold tracking-tight;
+  }
+  > * + :is(h2, h3, h4) {
+    @apply mt-9;
+  }
+  ul {
+    @apply list-disc pl-6;
+  }
+  ol {
+    @apply list-decimal pl-6;
+  }
+  li + li,
+  li > * + * {
+    @apply mt-1.5;
+  }
+  a {
+    @apply font-medium underline underline-offset-4;
+  }
+  strong {
+    @apply font-semibold;
+  }
+  blockquote {
+    @apply border-l-2 pl-4 text-muted-foreground;
+  }
+  code {
+    @apply rounded-sm bg-muted px-1.5 py-0.5 font-mono text-sm;
+  }
+  hr {
+    @apply my-6;
+  }
+}
+/* Doubled to win over the editor's own rule, which would wrap long lines. */
+.content.content pre {
+  @apply overflow-x-auto rounded-lg border bg-code p-4 font-mono text-sm leading-6 whitespace-pre;
+
+  code {
+    @apply bg-transparent p-0;
   }
 }

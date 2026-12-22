@@ -1,5 +1,6 @@
-import { ArrowLeft, ArrowRight, Check, Undo2 } from "lucide-react"
+import { ArrowLeft, ArrowRight, Check, Plus, Undo2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import { Content } from "./Content"
 import { DoneBadge } from "./DoneBadge"
 import type { Module } from "./tracker"
 
@@ -8,9 +9,10 @@ type Props = {
   module: Module
   onOpen: (id: string) => void
   onSetDone: (done: boolean) => void
+  onAddContent: () => void
 }
 
-export function Study({ modules, module, onOpen, onSetDone }: Props) {
+export function Study({ modules, module, onOpen, onSetDone, onAddContent }: Props) {
   const index = modules.indexOf(module)
   const previous = modules[index - 1]
   const next = modules[index + 1]
@@ -27,9 +29,17 @@ export function Study({ modules, module, onOpen, onSetDone }: Props) {
             {module.done && <DoneBadge />}
           </div>
           <h1 className="mt-2 mb-7 text-3xl font-semibold tracking-tight text-balance wrap-anywhere">{module.title}</h1>
-          {!module.html && (
-            <div className="rounded-lg border border-dashed px-6 py-12 text-center">
-              <h2 className="font-semibold">No Content yet</h2>
+          {module.html ? (
+            <Content html={module.html} />
+          ) : (
+            <div className="flex flex-col items-center gap-4 rounded-lg border border-dashed px-6 py-12 text-center">
+              <div className="flex flex-col gap-1">
+                <h2 className="font-semibold">No Content yet</h2>
+                <p className="text-sm text-muted-foreground">Paste the lesson email when it arrives.</p>
+              </div>
+              <Button variant="outline" onClick={onAddContent}>
+                <Plus /> Add Content
+              </Button>
             </div>
           )}
         </div>

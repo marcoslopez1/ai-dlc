@@ -1,13 +1,19 @@
 import { expect, test, type Page } from "@playwright/test"
-import { allowSaving, blockSaving, button, cannotSave, expectOpen, inList, moduleList, TITLES } from "./helpers"
-
-const heading = (page: Page) => page.getByRole("heading", { level: 1 })
-const title = (page: Page) => page.getByLabel("Title")
-const rows = (page: Page) => page.getByRole("table", { name: "Modules" }).getByRole("row")
-const openSettings = async (page: Page) => {
-  await button(page, "Settings").click()
-  await expect(heading(page)).toHaveText("Settings")
-}
+import {
+  allowSaving,
+  blockSaving,
+  button,
+  cannotSave,
+  expectOpen,
+  heading,
+  inList,
+  moduleList,
+  openSettings,
+  rows,
+  title,
+  TITLES,
+  warning,
+} from "./helpers"
 
 test.beforeEach(({ page }) => page.goto("./"))
 
@@ -70,7 +76,6 @@ test("saving is blocked while the title is empty or only spaces", async ({ page 
   await expect(button(page, "Save Module")).toBeEnabled()
 })
 
-const warning = (page: Page) => page.getByRole("alertdialog", { name: "Leave without saving?" })
 const editFirst = async (page: Page) => {
   await openSettings(page)
   await button(page, "Edit Pick your path").click()

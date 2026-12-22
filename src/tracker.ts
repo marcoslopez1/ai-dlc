@@ -34,13 +34,13 @@ export function firstModuleToOpen(tracker: Tracker): Module | undefined {
   return tracker.modules.find((m) => !m.done) ?? tracker.modules[0]
 }
 
-export function addModule(tracker: Tracker, title: string): Tracker {
-  const module: Module = { id: crypto.randomUUID(), title: title.trim(), html: "", notes: "", done: false }
+export function addModule(tracker: Tracker, { title, html }: Pick<Module, "title" | "html">): Tracker {
+  const module: Module = { id: crypto.randomUUID(), title: title.trim(), html, notes: "", done: false }
   return { ...tracker, modules: [...tracker.modules, module] }
 }
 
-export function editModule(tracker: Tracker, id: string, { title }: { title: string }): Tracker {
-  return updateModule(tracker, id, { title: title.trim() })
+export function editModule(tracker: Tracker, id: string, { title, html }: Pick<Module, "title" | "html">): Tracker {
+  return updateModule(tracker, id, { title: title.trim(), html })
 }
 
 function updateModule(tracker: Tracker, id: string, changes: Partial<Module>): Tracker {

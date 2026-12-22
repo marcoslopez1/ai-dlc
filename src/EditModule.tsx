@@ -1,6 +1,7 @@
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { ContentEditor } from "./ContentEditor"
 import { canSave, type Draft } from "./draft"
 
 type Props = {
@@ -31,6 +32,20 @@ export function EditModule({ draft, onChange, onCancel, onSave }: Props) {
                 autoFocus
                 value={draft.title}
                 onChange={(event) => onChange({ title: event.target.value })}
+              />
+            </div>
+            <div className="flex flex-col gap-2">
+              <span id="content-label" className="text-sm leading-none font-medium">
+                Content
+              </span>
+              <p id="content-help" className="text-sm text-muted-foreground">
+                Paste the lesson email here. Headings, lists, links and code are kept; images are left out.
+              </p>
+              <ContentEditor
+                html={draft.html}
+                onChange={(html) => onChange({ html })}
+                labelledBy="content-label"
+                describedBy="content-help"
               />
             </div>
           </div>

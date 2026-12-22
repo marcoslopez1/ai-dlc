@@ -71,6 +71,7 @@ export function App() {
               module={open}
               onOpen={study}
               onSetDone={(done) => change((tracker) => setDone(tracker, open.id, done))}
+              onAddContent={() => edit(open)}
             />
           ) : (
             <NoModules onAdd={() => edit()} />

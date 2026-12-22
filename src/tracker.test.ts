@@ -38,37 +38,37 @@ describe("the Module that opens first", () => {
 })
 
 describe("adding a Module", () => {
-  test("puts it at the end of Course order, not Done, with empty Content and Notes", () => {
-    const { modules } = addModule(startingTracker(), "Extra practice")
+  test("puts it at the end of Course order with its Content, not Done and with empty Notes", () => {
+    const { modules } = addModule(startingTracker(), { title: "Extra practice", html: "<p>Try it</p>" })
     expect(modules).toHaveLength(8)
-    expect(modules[7]).toMatchObject({ title: "Extra practice", html: "", notes: "", done: false })
+    expect(modules[7]).toMatchObject({ title: "Extra practice", html: "<p>Try it</p>", notes: "", done: false })
   })
 
   test("gives every Module its own ID, even with the same title", () => {
-    const { modules } = addModule(addModule(startingTracker(), "Extra"), "Extra")
+    const { modules } = addModule(addModule(startingTracker(), { title: "Extra", html: "" }), { title: "Extra", html: "" })
     expect(new Set(modules.map((m) => m.id)).size).toBe(9)
   })
 
   test("never reuses the ID of a Module that is gone", () => {
-    const before = addModule(startingTracker(), "Extra")
-    const { modules } = addModule({ ...before, modules: before.modules.toSpliced(2, 1) }, "Another")
+    const before = addModule(startingTracker(), { title: "Extra", html: "" })
+    const { modules } = addModule({ ...before, modules: before.modules.toSpliced(2, 1) }, { title: "Another", html: "" })
     expect(before.modules.map((m) => m.id)).not.toContain(modules.at(-1)!.id)
   })
 
   test("leaves out spaces around the title", () => {
-    expect(addModule(startingTracker(), "  Extra ").modules[7]!.title).toBe("Extra")
+    expect(addModule(startingTracker(), { title: "  Extra ", html: "" }).modules[7]!.title).toBe("Extra")
   })
 })
 
 describe("editing a Module", () => {
-  test("changes its title and leaves its Notes, Done mark, ID and place alone", () => {
+  test("changes its title and Content and leaves its Notes, Done mark, ID and place alone", () => {
     const start = startingTracker()
     const before = { ...start.modules[1]!, notes: "Ask more questions", done: true }
     const tracker = { ...start, modules: start.modules.with(1, before) }
 
-    const { modules } = editModule(tracker, before.id, { title: " Grill me " })
+    const { modules } = editModule(tracker, before.id, { title: " Grill me ", html: "<p>New</p>" })
 
-    expect(modules[1]).toEqual({ ...before, title: "Grill me" })
+    expect(modules[1]).toEqual({ ...before, title: "Grill me", html: "<p>New</p>" })
     expect(modules.toSpliced(1, 1)).toEqual(start.modules.toSpliced(1, 1))
   })
 })
@@ -91,7 +91,7 @@ describe("the open Module", () => {
 })
 
 describe("reading stored data", () => {
-  const good = markDone(addModule(startingTracker(), "Extra"), 2)
+  const good = markDone(addModule(startingTracker(), { title: "Extra", html: "" }), 2)
   const stored = (change: object) => ({ ...good, ...change })
   const withModule = (change: object) => stored({ modules: [{ ...good.modules[0], ...change }] })
 
