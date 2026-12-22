@@ -17,3 +17,16 @@ export const expectOpen = async (page: Page, title: string) => {
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(title)
   await expect(page.locator("[aria-current=page]")).toHaveText(new RegExp(title))
 }
+
+/** The browser refuses to save until `allowSaving`. */
+export const blockSaving = (page: Page) =>
+  page.evaluate(() => {
+    const original = Storage.prototype.setItem
+    Storage.prototype.setItem = () => {
+      throw new DOMException("Full", "QuotaExceededError")
+    }
+    Object.assign(window, { allowSaving: () => (Storage.prototype.setItem = original) })
+  })
+export const allowSaving = (page: Page) =>
+  page.evaluate(() => (window as unknown as { allowSaving: () => void }).allowSaving())
+export const cannotSave = (page: Page) => page.getByRole("alert").filter({ hasText: "This browser can't save" })

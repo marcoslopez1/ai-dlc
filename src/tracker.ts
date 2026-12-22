@@ -46,3 +46,29 @@ export function editModule(tracker: Tracker, id: string, { title }: { title: str
 function updateModule(tracker: Tracker, id: string, changes: Partial<Module>): Tracker {
   return { ...tracker, modules: tracker.modules.map((m) => (m.id === id ? { ...m, ...changes } : m)) }
 }
+
+/** The chosen Module, or the first to open when that one is gone. Undefined only when there are no Modules. */
+export function openModule(tracker: Tracker, chosenId: string | undefined): Module | undefined {
+  return tracker.modules.find((m) => m.id === chosenId) ?? firstModuleToOpen(tracker)
+}
+
+/** Checks data from outside the app completely. Null when any part of it isn't a valid Tracker. */
+export function readTracker(data: unknown): Tracker | null {
+  if (!isObject(data) || data.version !== 1 || !Array.isArray(data.modules)) return null
+  const { modules, lastBackupAt } = data
+  if (!modules.every(isModule) || new Set(modules.map((m) => m.id)).size !== modules.length) return null
+  if (lastBackupAt !== null && !(typeof lastBackupAt === "string" && !Number.isNaN(Date.parse(lastBackupAt)))) return null
+  return { version: 1, modules, lastBackupAt }
+}
+
+function isModule(data: unknown): data is Module {
+  return (
+    isObject(data) &&
+    [data.id, data.title, data.html, data.notes].every((text) => typeof text === "string") &&
+    typeof data.done === "boolean"
+  )
+}
+
+function isObject(data: unknown): data is Record<string, unknown> {
+  return typeof data === "object" && data !== null
+}

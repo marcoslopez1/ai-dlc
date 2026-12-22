@@ -8,7 +8,7 @@ type Props = { tracker: Tracker; onAdd: () => void; onEdit: (module: Module) => 
 
 export function Settings({ tracker, onAdd, onEdit }: Props) {
   return (
-    <main className="min-w-0 flex-1 overflow-y-auto">
+    <main className="min-h-0 flex-1 overflow-y-auto">
       <div className="mx-auto flex max-w-[1000px] flex-col gap-10 px-10 pt-12 pb-16">
         <h1 className="text-3xl font-semibold tracking-tight">Settings</h1>
         <section className="flex flex-col gap-4">

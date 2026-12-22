@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest"
-import { addModule, editModule, firstModuleToOpen, progress, setDone, startingTracker, type Tracker } from "./tracker"
+import { addModule, editModule, firstModuleToOpen, openModule, progress, readTracker, setDone, startingTracker, type Tracker } from "./tracker"
 
 const markDone = (tracker: Tracker, ...positions: number[]) =>
   positions.reduce((t, position) => setDone(t, t.modules[position - 1]!.id, true), tracker)
@@ -70,5 +70,53 @@ describe("editing a Module", () => {
 
     expect(modules[1]).toEqual({ ...before, title: "Grill me" })
     expect(modules.toSpliced(1, 1)).toEqual(start.modules.toSpliced(1, 1))
+  })
+})
+
+describe("the open Module", () => {
+  test("is the chosen one, even when it is Done", () => {
+    const tracker = markDone(startingTracker(), 1, 5)
+    expect(openModule(tracker, tracker.modules[4]!.id)?.title).toBe("Sandcastle")
+  })
+
+  test("is the first one that isn't Done when the chosen one is gone", () => {
+    const tracker = markDone(startingTracker(), 1)
+    const gone = tracker.modules[4]!.id
+    expect(openModule({ ...tracker, modules: tracker.modules.toSpliced(4, 1) }, gone)?.title).toBe("Grill with docs")
+  })
+
+  test("is none when there are no Modules", () => {
+    expect(openModule({ ...startingTracker(), modules: [] }, "start-1")).toBeUndefined()
+  })
+})
+
+describe("reading stored data", () => {
+  const good = markDone(addModule(startingTracker(), "Extra"), 2)
+  const stored = (change: object) => ({ ...good, ...change })
+  const withModule = (change: object) => stored({ modules: [{ ...good.modules[0], ...change }] })
+
+  test("accepts everything the tracker makes", () => {
+    expect(readTracker(JSON.parse(JSON.stringify(good)))).toEqual(good)
+    expect(readTracker(stored({ modules: [], lastBackupAt: "2026-12-01T10:00:00.000Z" }))).not.toBeNull()
+  })
+
+  test.each([
+    ["nothing", null],
+    ["text", "hello"],
+    ["a list", []],
+    ["an empty object", {}],
+    ["an unknown version", stored({ version: 2 })],
+    ["Modules that aren't a list", stored({ modules: {} })],
+    ["an empty Module", stored({ modules: [null] })],
+    ["a Module without an ID", withModule({ id: undefined })],
+    ["a Module without a title", withModule({ title: undefined })],
+    ["a Module with damaged Content", withModule({ html: 3 })],
+    ["a Module with damaged Notes", withModule({ notes: null })],
+    ["a Module with a damaged Done mark", withModule({ done: "yes" })],
+    ["two Modules with the same ID", stored({ modules: [good.modules[0], good.modules[0]] })],
+    ["a missing last Backup date", stored({ lastBackupAt: undefined })],
+    ["a last Backup date that isn't a date", stored({ lastBackupAt: "soon" })],
+  ])("rejects %s", (_, data) => {
+    expect(readTracker(data)).toBeNull()
   })
 })

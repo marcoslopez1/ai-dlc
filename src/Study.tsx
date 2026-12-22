@@ -1,25 +1,22 @@
 import { ArrowLeft, ArrowRight, Check, Undo2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { DoneBadge } from "./DoneBadge"
-import type { Tracker } from "./tracker"
+import type { Module } from "./tracker"
 
 type Props = {
-  tracker: Tracker
-  openId: string
+  modules: Module[]
+  module: Module
   onOpen: (id: string) => void
   onSetDone: (done: boolean) => void
 }
 
-export function Study({ tracker, openId, onOpen, onSetDone }: Props) {
-  const { modules } = tracker
-  const index = modules.findIndex((m) => m.id === openId)
-  const module = modules[index]
-  if (!module) return null
+export function Study({ modules, module, onOpen, onSetDone }: Props) {
+  const index = modules.indexOf(module)
   const previous = modules[index - 1]
   const next = modules[index + 1]
 
   return (
-    <main className="flex min-w-0 flex-1 flex-col">
+    <main className="flex min-h-0 flex-1 flex-col">
       {/* The key gives each Module a fresh scroll area, so it opens at the top. */}
       <article key={module.id} className="min-h-0 flex-1 overflow-y-auto">
         <div className="mx-auto max-w-[720px] px-8 pt-14 pb-16">

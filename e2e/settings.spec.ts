@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test"
-import { button, expectOpen, inList, moduleList, TITLES } from "./helpers"
+import { allowSaving, blockSaving, button, cannotSave, expectOpen, inList, moduleList, TITLES } from "./helpers"
 
 const heading = (page: Page) => page.getByRole("heading", { level: 1 })
 const title = (page: Page) => page.getByLabel("Title")
@@ -156,22 +156,18 @@ test("a failed save keeps the edit page open with its unsaved changes, and can b
   await openSettings(page)
   await button(page, "Add Module").click()
   await title(page).fill("Extra")
-  await page.evaluate(() => {
-    const setItem = Storage.prototype.setItem
-    Storage.prototype.setItem = () => {
-      Storage.prototype.setItem = setItem
-      throw new DOMException("Full", "QuotaExceededError")
-    }
-  })
+  await blockSaving(page)
 
   await button(page, "Save Module").click()
-  await expect(page.getByText("This browser couldn't save the Module")).toBeVisible()
+  await expect(cannotSave(page)).toBeVisible()
   await expect(title(page)).toHaveValue("Extra")
   await expect(moduleList(page)).toHaveCount(7)
   await button(page, "Cancel").click()
   await button(page, "Keep editing").click()
 
+  await allowSaving(page)
   await button(page, "Save Module").click()
+  await expect(cannotSave(page)).toHaveCount(0)
   await expect(rows(page).last()).toHaveText(/^8Extra/)
   await page.reload()
   await expect(moduleList(page)).toHaveCount(8)

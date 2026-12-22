@@ -29,6 +29,8 @@ Your data is tied to the address. Renaming the repo or the GitHub account change
 ## Where things are
 
 - `src/tracker.ts`: the tracker logic, with no knowledge of the screen or browser
+- `src/useTracker.ts`: holds the current data; every change goes through it, so every change is saved
+- `src/draft.ts`: what is being typed on the edit page, and whether it has changed or can be saved
 - `src/storage.ts`: loads and saves the data in the browser ([ADR-0001](docs/adr/0001-store-data-in-the-browser.md))
 - `src/components/ui`: shadcn/ui components
 - `e2e`: browser tests

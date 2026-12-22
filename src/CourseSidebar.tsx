@@ -28,7 +28,7 @@ export function CourseSidebar({ tracker, openId, settingsOpen, onOpen, onOpenSet
     <Sidebar collapsible="none" className="shrink-0 border-r">
       <SidebarHeader className="gap-3 px-4 pt-5 pb-3">
         <span className="font-semibold">Course Tracker</span>
-        <Progress aria-label="Progress" value={done} max={total} getValueLabel={() => summary} />
+        <Progress aria-label="Progress" value={done} max={total || 1} getValueLabel={() => summary} />
         <span className="text-sm text-muted-foreground">{summary}</span>
       </SidebarHeader>
       <SidebarContent>

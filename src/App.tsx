@@ -3,24 +3,30 @@ import { toast } from "sonner"
 import { SidebarProvider } from "@/components/ui/sidebar"
 import { Toaster } from "@/components/ui/sonner"
 import { CourseSidebar } from "./CourseSidebar"
+import { applyDraft, hasUnsavedChanges, startDraft, type Draft } from "./draft"
 import { EditModule } from "./EditModule"
+import { NoModules } from "./NoModules"
 import { Settings } from "./Settings"
-import { loadTracker, saveTracker } from "./storage"
+import { StorageAlerts } from "./StorageAlerts"
 import { Study } from "./Study"
-import { addModule, editModule, firstModuleToOpen, setDone, startingTracker, type Module, type Tracker } from "./tracker"
+import { openModule, setDone, type Module } from "./tracker"
 import { UnsavedChangesDialog } from "./UnsavedChangesDialog"
+import { useTracker } from "./useTracker"
 
-/** `module` is what is being edited, or undefined when adding one. */
-type Screen = { name: "study" } | { name: "settings" } | { name: "edit"; module: Module | undefined; title: string }
+type Screen = { name: "study" } | { name: "settings" } | { name: "edit"; draft: Draft }
 
 export function App() {
-  const [tracker, setTracker] = useState(() => loadTracker() ?? startingTracker())
-  const [openId, setOpenId] = useState(() => firstModuleToOpen(tracker)?.id)
+  const { tracker, loaded, saveFailed, change, changeIfSaved } = useTracker()
+  const [chosenId, setChosenId] = useState<string>()
   const [screen, setScreen] = useState<Screen>({ name: "study" })
   /** Where the learner was going when unsaved changes stopped them. */
   const [blocked, setBlocked] = useState<{ go: () => void }>()
 
-  const unsaved = screen.name === "edit" && screen.title.trim() !== (screen.module?.title ?? "")
+  const open = openModule(tracker, chosenId)
+  // Stay on a Module the app chose, so that marking it Done doesn't move on to the next one.
+  if (open?.id !== chosenId) setChosenId(open?.id)
+
+  const unsaved = screen.name === "edit" && hasUnsavedChanges(screen.draft)
 
   useEffect(() => {
     if (!unsaved) return
@@ -31,26 +37,18 @@ export function App() {
 
   const leaveTo = (go: () => void) => (unsaved ? setBlocked({ go }) : go())
 
-  const update = (next: Tracker) => {
-    setTracker(next)
-    saveTracker(next)
-  }
-
-  const openModule = (id: string) => {
-    setOpenId(id)
+  const study = (id: string) => {
+    setChosenId(id)
     setScreen({ name: "study" })
   }
   const openSettings = () => setScreen({ name: "settings" })
-  const openEdit = (module?: Module) => setScreen({ name: "edit", module, title: module?.title ?? "" })
+  const edit = (module?: Module) => setScreen({ name: "edit", draft: startDraft(module) })
+  const changeDraft = (changes: Partial<Draft>) =>
+    setScreen((now) => (now.name === "edit" ? { ...now, draft: { ...now.draft, ...changes } } : now))
 
-  const saveModule = (module: Module | undefined, title: string) => {
-    const next = module ? editModule(tracker, module.id, { title }) : addModule(tracker, title)
+  const saveDraft = (draft: Draft) => {
     // Stay on the edit page when saving fails, so the changes aren't lost.
-    if (!saveTracker(next)) {
-      toast.error("This browser couldn't save the Module")
-      return
-    }
-    setTracker(next)
+    if (!changeIfSaved((tracker) => applyDraft(tracker, draft))) return
     toast("Module saved")
     openSettings()
   }
@@ -59,29 +57,34 @@ export function App() {
     <SidebarProvider className="h-svh overflow-hidden" style={{ "--sidebar-width": "272px" } as React.CSSProperties}>
       <CourseSidebar
         tracker={tracker}
-        openId={screen.name === "study" ? openId : undefined}
+        openId={screen.name === "study" ? open?.id : undefined}
         settingsOpen={screen.name !== "study"}
-        onOpen={(id) => leaveTo(() => openModule(id))}
+        onOpen={(id) => leaveTo(() => study(id))}
         onOpenSettings={() => leaveTo(openSettings)}
       />
-      {screen.name === "study" && openId && (
-        <Study
-          tracker={tracker}
-          openId={openId}
-          onOpen={openModule}
-          onSetDone={(done) => update(setDone(tracker, openId, done))}
-        />
-      )}
-      {screen.name === "settings" && <Settings tracker={tracker} onAdd={() => openEdit()} onEdit={openEdit} />}
-      {screen.name === "edit" && (
-        <EditModule
-          heading={screen.module ? "Edit Module" : "Add Module"}
-          title={screen.title}
-          onTitleChange={(title) => setScreen({ ...screen, title })}
-          onCancel={() => leaveTo(openSettings)}
-          onSave={() => saveModule(screen.module, screen.title)}
-        />
-      )}
+      <div className="flex min-w-0 flex-1 flex-col">
+        <StorageAlerts loaded={loaded} saveFailed={saveFailed} />
+        {screen.name === "study" &&
+          (open ? (
+            <Study
+              modules={tracker.modules}
+              module={open}
+              onOpen={study}
+              onSetDone={(done) => change((tracker) => setDone(tracker, open.id, done))}
+            />
+          ) : (
+            <NoModules onAdd={() => edit()} />
+          ))}
+        {screen.name === "settings" && <Settings tracker={tracker} onAdd={() => edit()} onEdit={edit} />}
+        {screen.name === "edit" && (
+          <EditModule
+            draft={screen.draft}
+            onChange={changeDraft}
+            onCancel={() => leaveTo(openSettings)}
+            onSave={() => saveDraft(screen.draft)}
+          />
+        )}
+      </div>
       <UnsavedChangesDialog
         open={!!blocked}
         onKeepEditing={() => setBlocked(undefined)}

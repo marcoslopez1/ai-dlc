@@ -36,6 +36,14 @@ _Avoid_: Clone, copy
 A complete saved copy of all **Modules** with their **Content**, **Notes** and **Done** marks. Importing one replaces everything currently in the tracker.
 _Avoid_: Export file, sync
 
+**Tracker**:
+Everything the app keeps for the learner: all **Modules** in **Course order**, and when the last **Backup** was made.
+_Avoid_: State, store, database
+
+**Draft**:
+Changes to a **Module** that are being typed and not saved yet. It becomes part of the **Tracker** only when the learner saves it.
+_Avoid_: Form state, edit
+
 **Settings**:
 The area where **Modules** are managed, as opposed to studied. It is not itself a Module.
 _Avoid_: Settings module, admin

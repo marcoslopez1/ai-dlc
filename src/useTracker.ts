@@ -1,0 +1,44 @@
+import { useRef, useState } from "react"
+import { loadTracker, saveTracker } from "./storage"
+import { startingTracker, type Tracker } from "./tracker"
+
+type Change = (tracker: Tracker) => Tracker
+
+/** Holds the current Tracker. Every change goes through here, so that every change is saved and a failed save is noticed. */
+export function useTracker() {
+  const [loaded] = useState(loadTracker)
+  const [tracker, setTracker] = useState(() => (loaded.state === "loaded" ? loaded.tracker : startingTracker()))
+  const [saveFailed, setSaveFailed] = useState(false)
+  // Up to date even between renders, so that two quick changes build on each other.
+  const latest = useRef(tracker)
+
+  const save = (next: Tracker) => {
+    const saved = saveTracker(next)
+    setSaveFailed(!saved)
+    return saved
+  }
+  const show = (next: Tracker) => {
+    latest.current = next
+    setTracker(next)
+  }
+
+  return {
+    tracker,
+    loaded,
+    /** True from a failed save until one succeeds. */
+    saveFailed,
+    /** Makes the change even if it can't be saved, so nothing the learner did disappears from the screen. */
+    change(change: Change) {
+      const next = change(latest.current)
+      show(next)
+      save(next)
+    },
+    /** Makes the change only if it can be saved. Returns whether it was. */
+    changeIfSaved(change: Change) {
+      const next = change(latest.current)
+      const saved = save(next)
+      if (saved) show(next)
+      return saved
+    },
+  }
+}

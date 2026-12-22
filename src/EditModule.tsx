@@ -1,18 +1,18 @@
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { canSave, type Draft } from "./draft"
 
 type Props = {
-  heading: string
-  title: string
-  onTitleChange: (title: string) => void
+  draft: Draft
+  onChange: (changes: Partial<Draft>) => void
   onCancel: () => void
   onSave: () => void
 }
 
-export function EditModule({ heading, title, onTitleChange, onCancel, onSave }: Props) {
+export function EditModule({ draft, onChange, onCancel, onSave }: Props) {
   return (
-    <main className="min-w-0 flex-1">
+    <main className="min-h-0 flex-1">
       <form
         className="flex h-full flex-col"
         onSubmit={(event) => {
@@ -22,15 +22,15 @@ export function EditModule({ heading, title, onTitleChange, onCancel, onSave }: 
       >
         <div className="min-h-0 flex-1 overflow-y-auto">
           <div className="mx-auto flex max-w-[800px] flex-col gap-6 px-10 pt-12 pb-10">
-            <h1 className="text-3xl font-semibold tracking-tight">{heading}</h1>
+            <h1 className="text-3xl font-semibold tracking-tight">{draft.module ? "Edit Module" : "Add Module"}</h1>
             <div className="flex flex-col gap-2">
               <Label htmlFor="module-title">Title</Label>
               <Input
                 id="module-title"
                 autoComplete="off"
                 autoFocus
-                value={title}
-                onChange={(event) => onTitleChange(event.target.value)}
+                value={draft.title}
+                onChange={(event) => onChange({ title: event.target.value })}
               />
             </div>
           </div>
@@ -40,7 +40,7 @@ export function EditModule({ heading, title, onTitleChange, onCancel, onSave }: 
             Cancel
           </Button>
           {/* Disabled also stops Enter in the title field from saving. */}
-          <Button type="submit" disabled={!title.trim()}>
+          <Button type="submit" disabled={!canSave(draft)}>
             Save Module
           </Button>
         </div>
