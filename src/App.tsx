@@ -33,7 +33,7 @@ export function App() {
 
   const update = (next: Tracker) => {
     setTracker(next)
-    return saveTracker(next)
+    saveTracker(next)
   }
 
   const openModule = (id: string) => {
@@ -44,9 +44,14 @@ export function App() {
   const openEdit = (module?: Module) => setScreen({ name: "edit", module, title: module?.title ?? "" })
 
   const saveModule = (module: Module | undefined, title: string) => {
-    const saved = update(module ? editModule(tracker, module.id, { title }) : addModule(tracker, title))
-    if (saved) toast("Module saved")
-    else toast.error("This browser couldn't save the Module")
+    const next = module ? editModule(tracker, module.id, { title }) : addModule(tracker, title)
+    // Stay on the edit page when saving fails, so the changes aren't lost.
+    if (!saveTracker(next)) {
+      toast.error("This browser couldn't save the Module")
+      return
+    }
+    setTracker(next)
+    toast("Module saved")
     openSettings()
   }
 

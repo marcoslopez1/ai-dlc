@@ -151,3 +151,28 @@ test("closing the tab triggers the browser's own warning only with unsaved chang
   await expect(heading(page)).toHaveText("Settings")
   await expectClosesWithoutWarning(page)
 })
+
+test("a failed save keeps the edit page open with its unsaved changes, and can be tried again", async ({ page }) => {
+  await openSettings(page)
+  await button(page, "Add Module").click()
+  await title(page).fill("Extra")
+  await page.evaluate(() => {
+    const setItem = Storage.prototype.setItem
+    Storage.prototype.setItem = () => {
+      Storage.prototype.setItem = setItem
+      throw new DOMException("Full", "QuotaExceededError")
+    }
+  })
+
+  await button(page, "Save Module").click()
+  await expect(page.getByText("This browser couldn't save the Module")).toBeVisible()
+  await expect(title(page)).toHaveValue("Extra")
+  await expect(moduleList(page)).toHaveCount(7)
+  await button(page, "Cancel").click()
+  await button(page, "Keep editing").click()
+
+  await button(page, "Save Module").click()
+  await expect(rows(page).last()).toHaveText(/^8Extra/)
+  await page.reload()
+  await expect(moduleList(page)).toHaveCount(8)
+})
