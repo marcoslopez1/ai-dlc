@@ -28,6 +28,14 @@ _Avoid_: Score, status
 The single sequence in which **Modules** are arranged and which Previous and Next follow.
 _Avoid_: Ranking, priority
 
+**Duplicate**:
+A new **Module** made from an existing one, with the same **Content** but empty **Notes**, not **Done**, and placed directly after the original in **Course order**.
+_Avoid_: Clone, copy
+
+**Backup**:
+A complete saved copy of all **Modules** with their **Content**, **Notes** and **Done** marks. Importing one replaces everything currently in the tracker.
+_Avoid_: Export file, sync
+
 **Settings**:
 The area where **Modules** are managed, as opposed to studied. It is not itself a Module.
 _Avoid_: Settings module, admin
