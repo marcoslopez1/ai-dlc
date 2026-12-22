@@ -2,6 +2,8 @@
 
 A personal web app for working through one course: every Module in order, with what is Done and how far you've got. Everything is stored in your browser.
 
+Open it at <https://marcoslopez1.github.io/ai-dlc/>.
+
 ## Commands
 
 Needs Node 22.12 or later. Run `npm install` once first.
@@ -15,6 +17,14 @@ Needs Node 22.12 or later. Run `npm install` once first.
 | Build the static site into `dist` | `npm run build` |
 
 The browser tests build the app and start it themselves. They need Playwright's Chromium: install it once with `npx playwright install chromium`.
+
+## Publishing
+
+Every push to `main` runs the tests, builds the app and publishes it to GitHub Pages (`.github/workflows/publish.yml`). If a test fails, the published version stays as it was. To publish again without a change, run the Publish workflow from the repo's Actions tab.
+
+This needs two repo settings: `main` as the default branch, and **Settings > Pages > Source** set to **GitHub Actions**.
+
+Your data is tied to the address. Renaming the repo or the GitHub account changes the address, so the app would open empty there. Until Backups can be exported and imported (#7), don't rely on it for real Notes.
 
 ## Where things are
 
