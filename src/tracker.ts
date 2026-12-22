@@ -22,7 +22,7 @@ export function startingTracker(): Tracker {
 }
 
 export function setDone(tracker: Tracker, id: string, done: boolean): Tracker {
-  return { ...tracker, modules: tracker.modules.map((m) => (m.id === id ? { ...m, done } : m)) }
+  return updateModule(tracker, id, { done })
 }
 
 export function progress(tracker: Tracker) {
@@ -40,5 +40,9 @@ export function addModule(tracker: Tracker, title: string): Tracker {
 }
 
 export function editModule(tracker: Tracker, id: string, { title }: { title: string }): Tracker {
-  return { ...tracker, modules: tracker.modules.map((m) => (m.id === id ? { ...m, title: title.trim() } : m)) }
+  return updateModule(tracker, id, { title: title.trim() })
+}
+
+function updateModule(tracker: Tracker, id: string, changes: Partial<Module>): Tracker {
+  return { ...tracker, modules: tracker.modules.map((m) => (m.id === id ? { ...m, ...changes } : m)) }
 }

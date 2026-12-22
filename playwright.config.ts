@@ -1,15 +1,18 @@
 import { defineConfig, devices } from "@playwright/test"
 
+// The same path as on GitHub Pages, so a build that only works at the root fails here.
+const path = "/ai-dlc/"
 const port = 5199
+const url = `http://localhost:${port}${path}`
 
 export default defineConfig({
   testDir: "e2e",
   fullyParallel: true,
   timeout: 15_000,
-  use: { ...devices["Desktop Chrome"], baseURL: `http://localhost:${port}`, actionTimeout: 3_000 },
+  use: { ...devices["Desktop Chrome"], baseURL: url, actionTimeout: 3_000 },
   webServer: {
-    command: `npx vite build && npx vite preview --port ${port} --strictPort`,
-    url: `http://localhost:${port}`,
+    command: `npx vite build && npx vite preview --port ${port} --strictPort --base ${path}`,
+    url,
     reuseExistingServer: false,
   },
 })

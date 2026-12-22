@@ -1,7 +1,7 @@
-import { Check, Pencil, Plus } from "lucide-react"
-import { Badge } from "@/components/ui/badge"
+import { Pencil, Plus } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
+import { DoneBadge } from "./DoneBadge"
 import type { Module, Tracker } from "./tracker"
 
 type Props = { tracker: Tracker; onAdd: () => void; onEdit: (module: Module) => void }
@@ -44,9 +44,7 @@ export function Settings({ tracker, onAdd, onEdit }: Props) {
                     </TableCell>
                     <TableCell>
                       {module.done ? (
-                        <Badge variant="secondary">
-                          <Check /> Done
-                        </Badge>
+                        <DoneBadge />
                       ) : (
                         <span className="text-muted-foreground">Not done</span>
                       )}

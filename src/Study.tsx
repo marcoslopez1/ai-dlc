@@ -1,6 +1,6 @@
 import { ArrowLeft, ArrowRight, Check, Undo2 } from "lucide-react"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { DoneBadge } from "./DoneBadge"
 import type { Tracker } from "./tracker"
 
 type Props = {
@@ -27,11 +27,7 @@ export function Study({ tracker, openId, onOpen, onSetDone }: Props) {
             <span>
               Module {index + 1} of {modules.length}
             </span>
-            {module.done && (
-              <Badge variant="secondary">
-                <Check /> Done
-              </Badge>
-            )}
+            {module.done && <DoneBadge />}
           </div>
           <h1 className="mt-2 mb-7 text-3xl font-semibold tracking-tight text-balance wrap-anywhere">{module.title}</h1>
           {!module.html && (

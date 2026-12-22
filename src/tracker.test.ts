@@ -49,6 +49,12 @@ describe("adding a Module", () => {
     expect(new Set(modules.map((m) => m.id)).size).toBe(9)
   })
 
+  test("never reuses the ID of a Module that is gone", () => {
+    const before = addModule(startingTracker(), "Extra")
+    const { modules } = addModule({ ...before, modules: before.modules.toSpliced(2, 1) }, "Another")
+    expect(before.modules.map((m) => m.id)).not.toContain(modules.at(-1)!.id)
+  })
+
   test("leaves out spaces around the title", () => {
     expect(addModule(startingTracker(), "  Extra ").modules[7]!.title).toBe("Extra")
   })

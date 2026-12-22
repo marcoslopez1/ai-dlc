@@ -9,7 +9,7 @@ const openSettings = async (page: Page) => {
   await expect(heading(page)).toHaveText("Settings")
 }
 
-test.beforeEach(({ page }) => page.goto("/"))
+test.beforeEach(({ page }) => page.goto("./"))
 
 test("Settings lists every Module with its order, title, Content and Done state", async ({ page }) => {
   await inList(page, "Grill with docs").click()
@@ -118,6 +118,26 @@ test("cancelling a new Module with a title asks first, and doesn't add it", asyn
   await expect(rows(page)).toHaveCount(8)
 })
 
+const expectClosesWithoutWarning = async (page: Page) => {
+  const warnings: string[] = []
+  // Without a listener, Playwright accepts the warning silently.
+  page.on("dialog", (dialog) => {
+    warnings.push(dialog.type())
+    void dialog.accept()
+  })
+  const closed = page.waitForEvent("close")
+  await page.close({ runBeforeUnload: true })
+  await closed
+  expect(warnings).toEqual([])
+}
+
+test("closing the tab while editing doesn't warn when nothing changed", async ({ page }) => {
+  await editFirst(page)
+  await title(page).fill("Something else")
+  await title(page).fill("Pick your path")
+  await expectClosesWithoutWarning(page)
+})
+
 test("closing the tab triggers the browser's own warning only with unsaved changes", async ({ page }) => {
   await editFirst(page)
   await title(page).fill("Something else")
@@ -129,7 +149,5 @@ test("closing the tab triggers the browser's own warning only with unsaved chang
 
   await button(page, "Save Module").click()
   await expect(heading(page)).toHaveText("Settings")
-  const closed = page.waitForEvent("close")
-  await page.close({ runBeforeUnload: true })
-  await closed
+  await expectClosesWithoutWarning(page)
 })

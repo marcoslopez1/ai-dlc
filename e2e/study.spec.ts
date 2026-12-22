@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test"
 import { button, expectOpen, inList, moduleList, TITLES } from "./helpers"
 
-test.beforeEach(({ page }) => page.goto("/"))
+test.beforeEach(({ page }) => page.goto("./"))
 
 test("first use lists the seven Modules in Course order, none Done and none with Content", async ({ page }) => {
   await expect(moduleList(page)).toHaveText(TITLES.map((title) => new RegExp(title)))
