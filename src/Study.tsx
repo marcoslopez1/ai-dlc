@@ -33,7 +33,7 @@ export function Study({ tracker, openId, onOpen, onSetDone }: Props) {
               </Badge>
             )}
           </div>
-          <h1 className="mt-2 mb-7 text-3xl font-semibold tracking-tight text-balance">{module.title}</h1>
+          <h1 className="mt-2 mb-7 text-3xl font-semibold tracking-tight text-balance wrap-anywhere">{module.title}</h1>
           {!module.html && (
             <div className="rounded-lg border border-dashed px-6 py-12 text-center">
               <h2 className="font-semibold">No Content yet</h2>

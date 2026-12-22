@@ -1,22 +1,5 @@
-import { expect, test, type Page } from "@playwright/test"
-
-const TITLES = [
-  "Pick your path",
-  "Grill with docs",
-  "Prototype and handoff",
-  "Spec and tickets",
-  "Sandcastle",
-  "Code review",
-  "The full loop",
-]
-
-const moduleList = (page: Page) => page.getByRole("navigation", { name: "Modules" }).getByRole("button")
-const inList = (page: Page, title: string) => moduleList(page).filter({ hasText: title })
-const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true })
-const expectOpen = async (page: Page, title: string) => {
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(title)
-  await expect(page.locator("[aria-current=page]")).toHaveText(new RegExp(title))
-}
+import { expect, test } from "@playwright/test"
+import { button, expectOpen, inList, moduleList, TITLES } from "./helpers"
 
 test.beforeEach(({ page }) => page.goto("/"))
 

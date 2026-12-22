@@ -1,8 +1,9 @@
-import { Check } from "lucide-react"
+import { Check, Settings2 } from "lucide-react"
 import { Progress } from "@/components/ui/progress"
 import {
   Sidebar,
   SidebarContent,
+  SidebarFooter,
   SidebarHeader,
   SidebarMenu,
   SidebarMenuButton,
@@ -11,9 +12,15 @@ import {
 import { cn } from "@/lib/utils"
 import { progress, type Tracker } from "./tracker"
 
-type Props = { tracker: Tracker; openId: string | undefined; onOpen: (id: string) => void }
+type Props = {
+  tracker: Tracker
+  openId: string | undefined
+  settingsOpen: boolean
+  onOpen: (id: string) => void
+  onOpenSettings: () => void
+}
 
-export function CourseSidebar({ tracker, openId, onOpen }: Props) {
+export function CourseSidebar({ tracker, openId, settingsOpen, onOpen, onOpenSettings }: Props) {
   const { done, total } = progress(tracker)
   const summary = `${done} of ${total} done`
 
@@ -46,6 +53,23 @@ export function CourseSidebar({ tracker, openId, onOpen }: Props) {
           </SidebarMenu>
         </nav>
       </SidebarContent>
+      <SidebarFooter className="border-t">
+        <SidebarMenu>
+          <SidebarMenuItem>
+            <SidebarMenuButton
+              className="h-11 gap-3"
+              isActive={settingsOpen}
+              aria-current={settingsOpen ? "page" : undefined}
+              onClick={onOpenSettings}
+            >
+              <span className="flex w-6 justify-center">
+                <Settings2 className="size-4" />
+              </span>
+              <span>Settings</span>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+        </SidebarMenu>
+      </SidebarFooter>
     </Sidebar>
   )
 }
