@@ -1,0 +1,33 @@
+# Course Tracker
+
+A personal tool for one learner to work through a single AI coding course and see how far they have got.
+
+## Language
+
+**Module**:
+One unit of the course, with a title and **Content**. Each lesson email of the course is one Module.
+_Avoid_: Lesson, training module, chapter
+
+**Content**:
+The learning material inside a **Module**, as supplied by the course.
+_Avoid_: Body, description
+
+**Notes**:
+The learner's own writing about a **Module**, separate from its **Content**. Each Module has exactly one Notes area.
+_Avoid_: Comments, journal
+
+**Done**:
+The state of a **Module** the learner has explicitly marked as finished. A Module is either Done or not Done, and the learner can undo it.
+_Avoid_: Completed, in progress, read
+
+**Progress**:
+How many **Modules** are **Done** out of all Modules in the course.
+_Avoid_: Score, status
+
+**Course order**:
+The single sequence in which **Modules** are arranged and which Previous and Next follow.
+_Avoid_: Ranking, priority
+
+**Settings**:
+The area where **Modules** are managed, as opposed to studied. It is not itself a Module.
+_Avoid_: Settings module, admin
