@@ -43,6 +43,33 @@ test("Previous and Next follow Course order and stop at the ends", async ({ page
   await expect(button(page, "Next")).toBeEnabled()
 })
 
+test("the open Module is highlighted in the list", async ({ page }) => {
+  const background = (title: string) => inList(page, title).evaluate((el) => getComputedStyle(el).backgroundColor)
+  const highlighted = await background("Pick your path")
+  const plain = await background("Grill with docs")
+  expect(highlighted).not.toBe(plain)
+  await button(page, "Next").click()
+  await expect.poll(() => background("Grill with docs")).toBe(highlighted)
+  await expect.poll(() => background("Pick your path")).toBe(plain)
+})
+
+test("the Progress bar fills as Modules are marked Done", async ({ page }) => {
+  const filled = () =>
+    page.getByRole("progressbar", { name: "Progress" }).evaluate((bar) => {
+      const outer = bar.getBoundingClientRect()
+      const fill = bar.firstElementChild!.getBoundingClientRect()
+      return (fill.right - outer.left) / outer.width
+    })
+  await expect.poll(filled).toBeCloseTo(0)
+  await button(page, "Mark as done").click()
+  await expect.poll(filled).toBeCloseTo(1 / 7)
+  for (const title of TITLES.slice(1)) {
+    await inList(page, title).click()
+    await button(page, "Mark as done").click()
+  }
+  await expect.poll(filled).toBeCloseTo(1)
+})
+
 test("each Module opens at the top", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 260 })
   const top = page.getByText("Module 1 of 7")
