@@ -1,6 +1,6 @@
 # Course Tracker
 
-A tool for learners to work through a single AI coding course and see how far they have got. Anyone with the link can use it. Each learner has their own **Tracker**, which nobody else can see or change.
+A tool for anyone with the link to work through a single AI coding course and see how far they have got. Each learner has their own **Tracker**, which nobody else can see or change.
 
 ## Language
 
@@ -9,11 +9,11 @@ One unit of the course, with a title and **Content**. Each lesson email of the c
 _Avoid_: Lesson, training module, chapter
 
 **Content**:
-The learning material inside a **Module**, as supplied by the course.
+The learning material inside a **Module**. It starts as the **Original** or is added by the learner, who can change it.
 _Avoid_: Body, description
 
 **Original**:
-The title and **Content** that the course supplies for a **Module**, the same for every learner. A learner's edits change only their own version, and they can go back to the Original.
+The title and **Content** that the course supplies for a **Module**, the same for every learner and separate from any changes they make.
 _Avoid_: Default, template, master
 
 **Notes**:
@@ -33,7 +33,7 @@ The single sequence in which **Modules** are arranged and which Previous and Nex
 _Avoid_: Ranking, priority
 
 **Duplicate**:
-A new **Module** made from an existing one, with the same **Content** but empty **Notes**, not **Done**, and placed directly after the original in **Course order**.
+A new **Module** made from an existing one, with the same **Content** but empty **Notes**, not **Done**, and placed directly after that one in **Course order**.
 _Avoid_: Clone, copy
 
 **Backup**:

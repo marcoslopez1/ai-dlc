@@ -46,3 +46,12 @@ export const openWithStored = async (page: Page, stored: string) => {
   await page.evaluate(([key, stored]) => localStorage.setItem(key!, stored!), [KEY, stored])
   await page.reload()
 }
+
+/** The red, green, blue and alpha that the browser paints for a CSS colour. */
+export const painted = (page: Page, color: string) =>
+  page.evaluate((color) => {
+    const context = document.createElement("canvas").getContext("2d")!
+    context.fillStyle = color
+    context.fillRect(0, 0, 1, 1)
+    return [...context.getImageData(0, 0, 1, 1).data]
+  }, color)

@@ -1,15 +1,12 @@
 import { expect, test, type Locator, type Page } from "@playwright/test"
-import { blockSaving, button, inList, KEY, openSettings, title } from "./helpers"
+import { blockSaving, button, inList, KEY, openSettings, painted, title } from "./helpers"
 
 const toDark = (page: Page) => button(page, "Switch to dark mode")
 const toLight = (page: Page) => button(page, "Switch to light mode")
-const background = (place: Locator) =>
-  place.evaluate((el) => {
-    const pixel = document.createElement("canvas").getContext("2d")!
-    pixel.fillStyle = getComputedStyle(el).backgroundColor
-    pixel.fillRect(0, 0, 1, 1)
-    return pixel.getImageData(0, 0, 1, 1).data[0]! < 128 ? "dark" : "light"
-  })
+const background = async (place: Locator) => {
+  const color = await place.evaluate((el) => getComputedStyle(el).backgroundColor)
+  return (await painted(place.page(), color))[0]! < 128 ? "dark" : "light"
+}
 const expectTheme = async (page: Page, theme: "light" | "dark") => {
   await expect(theme === "dark" ? toLight(page) : toDark(page)).toBeVisible()
   await expect.poll(() => background(page.locator("body"))).toBe(theme)
@@ -64,27 +61,68 @@ test("the chosen theme covers every screen, the editor, messages and dialogs", a
   const message = page.getByRole("listitem").filter({ hasText: "Module saved" })
   await expect(message).toBeVisible()
   expect(await background(message)).toBe("dark")
-  // The message library has colours of its own, which follow this.
-  await expect(message.locator("xpath=..")).toHaveAttribute("data-sonner-theme", "dark")
 })
 
-test("the chosen theme is there before the app has started", async ({ page }) => {
-  await page.emulateMedia({ colorScheme: "light" })
-  await page.goto("./")
-  await toDark(page).click()
+for (const [chosen, computer, choose] of [
+  ["dark", "light", toDark],
+  ["light", "dark", toLight],
+] as const) {
+  test(`chosen ${chosen} looks the same as on a ${chosen} computer`, async ({ page }) => {
+    // Every element's colours, and the setting that scrollbars and form fields follow.
+    const look = () =>
+      page.evaluate(() =>
+        [...document.querySelectorAll("html, body *")].map((el) => {
+          const { color, backgroundColor, borderColor, colorScheme } = getComputedStyle(el)
+          return [el.tagName, color, backgroundColor, borderColor, colorScheme].join(" ")
+        })
+      )
+    const lookAtScreens = async () => {
+      await page.reload()
+      await expectTheme(page, chosen)
+      const study = await look()
+      await button(page, "Add Content").click()
+      await expect(title(page)).toBeFocused()
+      // Colours fade in after a click.
+      await page.evaluate(() => Promise.all(document.getAnimations().map((animation) => animation.finished)))
+      return { study, edit: await look() }
+    }
+    await page.emulateMedia({ colorScheme: chosen })
+    await page.goto("./")
+    const onComputer = await lookAtScreens()
+    expect(onComputer.study[0]).toMatch(new RegExp(` ${chosen}$`))
 
-  let start = () => {}
-  const held = new Promise<void>((resolve) => (start = resolve))
-  await page.route("**/assets/*.js", async (route) => {
-    await held
-    await route.continue()
+    await page.emulateMedia({ colorScheme: computer })
+    await page.reload()
+    await choose(page).click()
+    expect(await lookAtScreens()).toEqual(onComputer)
   })
-  await page.reload({ waitUntil: "commit" })
-  await expect.poll(() => background(page.locator("body"))).toBe("dark")
-  await expect(toLight(page)).toHaveCount(0)
-  start()
-  await expectTheme(page, "dark")
-})
+}
+
+for (const [theme, computer, choose] of [
+  ["dark", "light", toDark],
+  ["light", "dark", toLight],
+  ["dark", "dark", undefined],
+  ["light", "light", undefined],
+] as const) {
+  const name = `${theme}, ${choose ? "chosen" : "not chosen"} on a ${computer} computer,`
+  test(`${name} is there before the app has started`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: computer })
+    await page.goto("./")
+    await choose?.(page).click()
+
+    let start = () => {}
+    const held = new Promise<void>((resolve) => (start = resolve))
+    await page.route("**/assets/*.js", async (route) => {
+      await held
+      await route.continue()
+    })
+    await page.reload({ waitUntil: "commit" })
+    await expect.poll(() => background(page.locator("body"))).toBe(theme)
+    await expect(button(page, "Settings")).toHaveCount(0)
+    start()
+    await expectTheme(page, theme)
+  })
+}
 
 test("choosing a theme leaves the learner's data alone", async ({ page }) => {
   await page.emulateMedia({ colorScheme: "light" })

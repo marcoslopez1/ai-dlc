@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test"
-import { button, expectOpen, inList, moduleList, TITLES } from "./helpers"
+import { button, expectOpen, inList, moduleList, TITLES, painted } from "./helpers"
 
 test.beforeEach(({ page }) => page.goto("./"))
 
@@ -118,23 +118,16 @@ test("opens on the first Module when all are Done", async ({ page }) => {
 
 test("follows the system's light or dark mode, in the design's colours and font", async ({ page }) => {
   // The design's colours, painted by the browser so that they compare whatever the notation.
-  const painted = (color: string) =>
-    page.evaluate((color) => {
-      const context = document.createElement("canvas").getContext("2d")!
-      context.fillStyle = color
-      context.fillRect(0, 0, 1, 1)
-      return [...context.getImageData(0, 0, 1, 1).data]
-    }, color)
   const style = (property: "backgroundColor" | "color") =>
     page.locator("body").evaluate((el, property) => getComputedStyle(el)[property], property)
 
   await page.emulateMedia({ colorScheme: "light" })
-  expect(await painted(await style("backgroundColor"))).toEqual([255, 255, 255, 255])
-  expect(await painted(await style("color"))).toEqual([0, 0, 0, 255])
+  expect(await painted(page, await style("backgroundColor"))).toEqual([255, 255, 255, 255])
+  expect(await painted(page, await style("color"))).toEqual([0, 0, 0, 255])
 
   await page.emulateMedia({ colorScheme: "dark" })
-  expect(await painted(await style("backgroundColor"))).toEqual(await painted("oklch(0.145 0 0)"))
-  expect(await painted(await style("color"))).toEqual(await painted("oklch(0.985 0 0)"))
+  expect(await painted(page, await style("backgroundColor"))).toEqual(await painted(page, "oklch(0.145 0 0)"))
+  expect(await painted(page, await style("color"))).toEqual(await painted(page, "oklch(0.985 0 0)"))
 
   const geistLoaded = () =>
     page.evaluate(() => [...document.fonts].some((f) => f.family.includes("Geist") && f.status === "loaded"))
