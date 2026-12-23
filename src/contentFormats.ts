@@ -52,29 +52,37 @@ const schema = getSchema(contentFormats)
 /** Keeps every space: for Content made in the editor, where each one was typed. */
 export const keepSpaces: ParseOptions = { preserveWhitespace: true }
 
-/** Limits HTML from anywhere to the formats above, so that it is safe to show. */
-export function cleanContent(html: string, options?: ParseOptions): string {
-  const content = SchemaParser.fromSchema(schema).parse(parseHtml(html), options)
-  return generateHTML(content.toJSON(), contentFormats)
+/** Limits Content to the formats above, so that it is safe to show, with its blank lines as tall as in the editor. */
+export function contentToShow(html: string): string {
+  const content = keepFormats(parseHtml(html), keepSpaces)
+  for (const block of content.querySelectorAll("p, h2, h3, h4, pre > code")) {
+    const last = block.lastChild
+    // The browser doesn't show a line break at the very end, unless another one follows.
+    const endsInBreak = last instanceof HTMLBRElement || (block.matches("code") && block.textContent.endsWith("\n"))
+    if (!last || endsInBreak) block.append(document.createElement("br"))
+  }
+  return content.innerHTML
 }
 
 /** Prepares an email for pasting: its layout becomes plain blocks, without the blank space, and code blocks stay whole. */
 export function tidyEmail(html: string): string {
   const email = parseHtml(html)
-  // Otherwise the text of neighbouring cells would run together.
-  for (const layout of email.querySelectorAll("table, thead, tbody, tfoot, tr, td, th, caption, center, span")) {
-    if (layout instanceof HTMLSpanElement && layout.style.display !== "block") continue
-    const block = document.createElement("div")
-    block.append(...layout.childNodes)
-    layout.replaceWith(block)
+  for (const element of email.querySelectorAll<HTMLElement>("[style]")) {
+    if (element.style.display === "none") element.remove()
   }
+  separateBlocks(email)
   for (const pre of email.querySelectorAll("pre")) keepLines(pre)
 
-  const content = parseHtml(cleanContent(email.innerHTML))
+  const content = keepFormats(email)
   for (const block of content.querySelectorAll("p, h2, h3, h4, ul, ol, li, blockquote, pre")) {
-    if (!block.textContent.trim()) block.remove()
+    if (isBlank(block.textContent)) block.remove()
   }
   return content.innerHTML
+}
+
+function keepFormats(html: HTMLElement, options?: ParseOptions): HTMLElement {
+  const content = SchemaParser.fromSchema(schema).parse(html, options)
+  return parseHtml(generateHTML(content.toJSON(), contentFormats))
 }
 
 /** Nothing in the HTML runs or loads while it is only parsed. */
@@ -82,10 +90,42 @@ function parseHtml(html: string): HTMLElement {
   return new DOMParser().parseFromString(html, "text/html").body
 }
 
+/** Emails pad their hidden parts with characters that have no width. */
+function isBlank(text: string): boolean {
+  return /^[\s\u00ad\u034f\u200b-\u200f\u2060]*$/.test(text)
+}
+
+/** Puts everything that an email shows on a line of its own in a block, or it would run together with its neighbours. */
+function separateBlocks(email: HTMLElement) {
+  for (const layout of email.querySelectorAll<HTMLElement>("table, thead, tbody, tfoot, tr, td, th, caption, center")) {
+    const block = replaceTag(layout, "div")
+    if (layout.matches("th")) block.style.fontWeight ||= "bold"
+  }
+  for (const inline of email.querySelectorAll<HTMLElement>("a, b, code, em, font, i, span, strong")) {
+    if (!/^(block|flex|grid|table|list-item)/.test(inline.style.display)) continue
+    if (inline.matches("code") && !inline.closest("pre")) {
+      replaceTag(inline, "pre")
+    } else {
+      const block = document.createElement("div")
+      inline.replaceWith(block)
+      block.append(inline)
+    }
+  }
+}
+
+/** Keeps the style, because it can hold formatting such as bold. */
+function replaceTag(element: HTMLElement, tag: "div" | "pre"): HTMLElement {
+  const replacement = document.createElement(tag)
+  replacement.style.cssText = element.style.cssText
+  replacement.append(...element.childNodes)
+  element.replaceWith(replacement)
+  return replacement
+}
+
 /** Emails often put each line of code in its own element, which would split the block. */
 function keepLines(pre: HTMLPreElement) {
   for (const br of pre.querySelectorAll("br")) br.replaceWith("\n")
-  for (const line of pre.querySelectorAll("div, p, li, tr")) {
+  for (const line of pre.querySelectorAll("div, p, li")) {
     const next = line.nextSibling
     const ended = line.textContent.endsWith("\n") || (next instanceof Text && next.data.startsWith("\n"))
     if (!ended) line.after("\n")

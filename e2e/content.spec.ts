@@ -96,6 +96,67 @@ test("text in an email's table cells and centred parts stays apart", async ({ pa
   await expect(shownContent(page).locator("p")).toHaveText(texts)
 })
 
+test("links and code that an email shows on lines of their own stay apart", async ({ page }) => {
+  await editContent(page)
+  await pasteRaw(
+    page,
+    `<p><a href="https://a.co/" style="display:block">1. Setup</a><a href="https://b.co/" style="display:block">2. Build</a></p>
+     <pre><code style="display:block">a</code><code style="display:block">b</code></pre>
+     <code style="display:block;white-space:pre">if (a) {\n  go()\n}</code>`
+  )
+  await saveAndRead(page)
+  await expect(shownContent(page).locator("p")).toHaveText(["1. Setup", "2. Build"])
+  await expect(shownContent(page).getByRole("link")).toHaveText(["1. Setup", "2. Build"])
+  expect(await shownContent(page).locator("pre").allTextContents()).toEqual(["a\nb", "if (a) {\n  go()\n}"])
+})
+
+test("bold set on an email's layout is kept", async ({ page }) => {
+  await editContent(page)
+  await pasteRaw(
+    page,
+    `<table><tr><th>Head</th><td style="font-weight:bold">Cell</td><td>Plain</td></tr></table>
+     <center style="font-weight:700">Centre</center><span style="display:block;font-weight:bold">Step</span>`
+  )
+  await saveAndRead(page)
+  await expect(shownContent(page).locator("p")).toHaveText(["Head", "Cell", "Plain", "Centre", "Step"])
+  await expect(shownContent(page).locator("strong")).toHaveText(["Head", "Cell", "Centre", "Step"])
+})
+
+test("an email's hidden preview text is left out", async ({ page }) => {
+  await editContent(page)
+  await pasteRaw(page, `<div style="display:none">Preview</div><div>&nbsp;&zwnj;&nbsp;&#847;&shy;</div><p>Hi</p>`)
+  await saveAndRead(page)
+  await expect(shownContent(page).locator("p")).toHaveText(["Hi"])
+})
+
+for (const [name, selector] of [
+  ["Heading", "h2"],
+  ["Code block", "pre"],
+] as const) {
+  test(`the ${name} button works across list items and quotes`, async ({ page }) => {
+    await editContent(page)
+    await pasteRaw(page, "<ul><li>a</li><li>b</li></ul><blockquote>c</blockquote>")
+    await page.keyboard.press("ControlOrMeta+A")
+    const toggle = button(page, name)
+    await toggle.click()
+    await expect(toggle).toHaveAttribute("aria-pressed", "true")
+    await expect(editor(page).locator(`li > ${selector}, blockquote > ${selector}`)).toHaveText(["a", "b", "c"])
+    await toggle.click()
+    await expect(toggle).toHaveAttribute("aria-pressed", "false")
+    await expect(editor(page).locator("li > p, blockquote > p")).toHaveText(["a", "b", "c"])
+  })
+}
+
+test("blank lines take the same space when read as in the editor", async ({ page }) => {
+  await storeContent(page, "<h2></h2><p>a<br></p><p></p><pre><code>b\n</code></pre><pre><code></code></pre><p>c</p>")
+  const heights = (place: ReturnType<typeof shownContent>) =>
+    place.locator("h2, p, pre").evaluateAll((all) => all.map((el) => el.clientHeight))
+  const read = await heights(shownContent(page))
+  expect(read).toHaveLength(6)
+  await editContent(page)
+  expect(read).toEqual(await heights(editor(page)))
+})
+
 test("a formatted space between words is kept", async ({ page }) => {
   await editContent(page)
   await pasteRaw(page, "<p>one<b> </b>two<strong>&nbsp;</strong>three</p>")

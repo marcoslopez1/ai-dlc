@@ -1,8 +1,56 @@
-import type { Editor } from "@tiptap/core"
+import type { ChainedCommands, Editor } from "@tiptap/core"
 import { EditorContent, useEditor, useEditorState } from "@tiptap/react"
 import { Bold, Heading2, List, ListOrdered, SquareCode } from "lucide-react"
 import { Toggle } from "@/components/ui/toggle"
 import { contentFormats, keepSpaces, tidyEmail } from "./contentFormats"
+
+/** The toolbar's buttons. */
+const TOOLS = [
+  {
+    name: "Heading",
+    Icon: Heading2,
+    isActive: (editor: Editor) => everyBlockIs(editor, "heading"),
+    turnOn: (command: ChainedCommands) => command.setHeading({ level: 2 }),
+    turnOff: (command: ChainedCommands) => command.setParagraph(),
+  },
+  {
+    name: "Bold",
+    Icon: Bold,
+    isActive: (editor: Editor) => editor.isActive("bold"),
+    turnOn: (command: ChainedCommands) => command.setBold(),
+    turnOff: (command: ChainedCommands) => command.unsetBold(),
+  },
+  {
+    name: "Bulleted list",
+    Icon: List,
+    isActive: (editor: Editor) => editor.isActive("bulletList"),
+    turnOn: (command: ChainedCommands) => command.toggleBulletList(),
+    turnOff: (command: ChainedCommands) => command.toggleBulletList(),
+  },
+  {
+    name: "Numbered list",
+    Icon: ListOrdered,
+    isActive: (editor: Editor) => editor.isActive("orderedList"),
+    turnOn: (command: ChainedCommands) => command.toggleOrderedList(),
+    turnOff: (command: ChainedCommands) => command.toggleOrderedList(),
+  },
+  {
+    name: "Code block",
+    Icon: SquareCode,
+    isActive: (editor: Editor) => everyBlockIs(editor, "codeBlock"),
+    turnOn: (command: ChainedCommands) => command.setCodeBlock(),
+    turnOff: (command: ChainedCommands) => command.setParagraph(),
+  },
+]
+
+/** The editor's own check fails when the selection covers several list items or a whole quote. */
+function everyBlockIs({ state }: Editor, name: string): boolean {
+  const names: string[] = []
+  state.doc.nodesBetween(state.selection.from, state.selection.to, (node) => {
+    if (node.isTextblock) names.push(node.type.name)
+  })
+  return names.length > 0 && names.every((other) => other === name)
+}
 
 type Props = { html: string; onChange: (html: string) => void; labelledBy: string; describedBy: string }
 
@@ -25,47 +73,20 @@ export function ContentEditor({ html, onChange, labelledBy, describedBy }: Props
     },
     onUpdate: ({ editor }) => onChange(contentOf(editor)),
   })
-  const formats = useEditorState({
-    editor,
-    selector: ({ editor }) => ({
-      heading: editor.isActive("heading"),
-      bold: editor.isActive("bold"),
-      bulletList: editor.isActive("bulletList"),
-      orderedList: editor.isActive("orderedList"),
-      codeBlock: editor.isActive("codeBlock"),
-    }),
-  })
-  const command = () => editor.chain().focus()
-  const tools = [
-    {
-      name: "Heading",
-      Icon: Heading2,
-      active: formats.heading,
-      toggle: () => (formats.heading ? command().setParagraph().run() : command().setHeading({ level: 2 }).run()),
-    },
-    { name: "Bold", Icon: Bold, active: formats.bold, toggle: () => command().toggleBold().run() },
-    { name: "Bulleted list", Icon: List, active: formats.bulletList, toggle: () => command().toggleBulletList().run() },
-    {
-      name: "Numbered list",
-      Icon: ListOrdered,
-      active: formats.orderedList,
-      toggle: () => command().toggleOrderedList().run(),
-    },
-    { name: "Code block", Icon: SquareCode, active: formats.codeBlock, toggle: () => command().toggleCodeBlock().run() },
-  ]
+  const active = useEditorState({ editor, selector: ({ editor }) => TOOLS.map((tool) => tool.isActive(editor)) })
 
   return (
     <div className="rounded-lg border border-input shadow-xs focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50 dark:bg-input/30">
       <div role="toolbar" aria-label="Formatting" className="flex flex-wrap gap-1 border-b p-1.5">
-        {tools.map(({ name, Icon, active, toggle }) => (
+        {TOOLS.map(({ name, Icon, turnOn, turnOff }, i) => (
           <Toggle
             key={name}
             aria-label={name}
             title={name}
-            pressed={active}
+            pressed={active[i]}
             // Keeps the selection in the editor.
             onMouseDown={(event) => event.preventDefault()}
-            onPressedChange={toggle}
+            onPressedChange={(on) => (on ? turnOn : turnOff)(editor.chain().focus()).run()}
           >
             <Icon />
           </Toggle>

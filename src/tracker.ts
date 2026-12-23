@@ -1,9 +1,9 @@
 export type Module = { id: string; title: string; html: string; notes: string; done: boolean }
 
-/** List position is the Course order. */
 /** What the learner writes on the edit page. */
 export type ModuleText = Pick<Module, "title" | "html">
 
+/** List position is the Course order. */
 export type Tracker = { version: 1; modules: Module[]; lastBackupAt: string | null }
 
 const STARTING_TITLES = [

@@ -115,10 +115,6 @@
   > * + * {
     @apply mt-4;
   }
-  /* A blank line that was typed on purpose */
-  p:empty {
-    @apply min-h-lh;
-  }
   :is(h2, h3, h4) {
     @apply text-xl leading-snug font-semibold tracking-tight;
   }
