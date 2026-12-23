@@ -1,4 +1,5 @@
-import { Check, Settings2 } from "lucide-react"
+import { Check, Moon, Settings2, Sun } from "lucide-react"
+import { Button } from "@/components/ui/button"
 import { Progress } from "@/components/ui/progress"
 import {
   Sidebar,
@@ -10,24 +11,41 @@ import {
   SidebarMenuItem,
 } from "@/components/ui/sidebar"
 import { cn } from "@/lib/utils"
+import type { Theme } from "./storage"
 import { progress, type Tracker } from "./tracker"
 
 type Props = {
   tracker: Tracker
   openId: string | undefined
   settingsOpen: boolean
+  theme: Theme
   onOpen: (id: string) => void
   onOpenSettings: () => void
+  onSwitchTheme: () => void
 }
 
-export function CourseSidebar({ tracker, openId, settingsOpen, onOpen, onOpenSettings }: Props) {
+export function CourseSidebar({
+  tracker,
+  openId,
+  settingsOpen,
+  theme,
+  onOpen,
+  onOpenSettings,
+  onSwitchTheme,
+}: Props) {
   const { done, total } = progress(tracker)
+  const switchLabel = `Switch to ${theme === "dark" ? "light" : "dark"} mode`
   const summary = `${done} of ${total} done`
 
   return (
     <Sidebar collapsible="none" className="shrink-0 border-r">
       <SidebarHeader className="gap-3 px-4 pt-5 pb-3">
-        <span className="font-semibold">Course Tracker</span>
+        <div className="-my-1.5 flex items-center justify-between">
+          <span className="font-semibold">Course Tracker</span>
+          <Button variant="ghost" size="icon" className="-mr-2" aria-label={switchLabel} title={switchLabel} onClick={onSwitchTheme}>
+            {theme === "dark" ? <Sun /> : <Moon />}
+          </Button>
+        </div>
         <Progress aria-label="Progress" value={done} max={total || 1} getValueLabel={() => summary} />
         <span className="text-sm text-muted-foreground">{summary}</span>
       </SidebarHeader>

@@ -11,12 +11,14 @@ import { StorageAlerts } from "./StorageAlerts"
 import { Study } from "./Study"
 import { openModule, setDone, type Module } from "./tracker"
 import { UnsavedChangesDialog } from "./UnsavedChangesDialog"
+import { useTheme } from "./useTheme"
 import { useTracker } from "./useTracker"
 
 type Screen = { name: "study" } | { name: "settings" } | { name: "edit"; draft: Draft }
 
 export function App() {
   const { tracker, loaded, saveFailed, change, changeIfSaved } = useTracker()
+  const { theme, switchTheme } = useTheme()
   const [chosenId, setChosenId] = useState<string>()
   const [screen, setScreen] = useState<Screen>({ name: "study" })
   /** Where the learner was going when unsaved changes stopped them. */
@@ -59,8 +61,10 @@ export function App() {
         tracker={tracker}
         openId={screen.name === "study" ? open?.id : undefined}
         settingsOpen={screen.name !== "study"}
+        theme={theme}
         onOpen={(id) => leaveTo(() => study(id))}
         onOpenSettings={() => leaveTo(openSettings)}
+        onSwitchTheme={switchTheme}
       />
       <div className="flex min-w-0 flex-1 flex-col">
         <StorageAlerts loaded={loaded} saveFailed={saveFailed} />
@@ -91,7 +95,7 @@ export function App() {
         onKeepEditing={() => setBlocked(undefined)}
         onLeave={() => blocked?.go()}
       />
-      <Toaster position="bottom-right" offset={{ right: 20, bottom: 76 }} />
+      <Toaster theme={theme} position="bottom-right" offset={{ right: 20, bottom: 76 }} />
     </SidebarProvider>
   )
 }

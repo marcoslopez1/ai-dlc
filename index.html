@@ -5,6 +5,20 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="light dark" />
     <title>Course Tracker</title>
+    <script>
+      // Sets the theme before anything shows. src/useTheme.ts takes over once the app has started.
+      {
+        let theme
+        try {
+          theme = localStorage.getItem("course-tracker-theme")
+        } catch {}
+        if (theme !== "light" && theme !== "dark") {
+          theme = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"
+        }
+        document.documentElement.classList.toggle("dark", theme === "dark")
+        document.documentElement.style.colorScheme = theme
+      }
+    </script>
   </head>
   <body>
     <div id="root"></div>
