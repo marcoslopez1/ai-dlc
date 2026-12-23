@@ -280,14 +280,13 @@ test("a pasted heading of any level shows as active and can be turned into text"
   await expect(editor(page).locator("p").first()).toHaveText("Small heading")
 })
 
-test("long code lines scroll inside their own block", async ({ page }) => {
+test("long code lines wrap in the editor, and scroll inside their own block when reading", async ({ page }) => {
   await editContent(page)
   await pasteRaw(page, `<pre>${"a long line ".repeat(60)}</pre>`)
-  const scrolls = (place: ReturnType<typeof shownContent>) =>
-    place.locator("pre").evaluate((pre) => pre.scrollWidth > pre.clientWidth && pre.clientHeight < 80)
-  expect(await scrolls(editor(page))).toBe(true)
+  expect(await editor(page).locator("pre").evaluate((pre) => pre.scrollWidth <= pre.clientWidth)).toBe(true)
   await saveAndRead(page)
-  expect(await scrolls(shownContent(page))).toBe(true)
+  const code = shownContent(page).locator("pre")
+  expect(await code.evaluate((pre) => pre.scrollWidth > pre.clientWidth && pre.clientHeight < 80)).toBe(true)
   expect(await shownContent(page).evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
 })
 

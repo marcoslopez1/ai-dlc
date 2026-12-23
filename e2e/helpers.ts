@@ -77,3 +77,19 @@ export const painted = (page: Page, color: string) =>
   }, color)
 
 export const notes = (page: Page, module: string) => page.getByRole("textbox", { name: `Notes for ${module}` })
+
+/** On a phone, the Modules and Settings are behind a menu button. */
+export const openMenu = async (page: Page) => {
+  await button(page, "Open menu").click()
+  await expect(menu(page)).toBeVisible()
+}
+export const menu = (page: Page) => page.getByRole("dialog", { name: "Menu" })
+export const PHONE = { width: 360, height: 740 }
+export const TABLET = { width: 900, height: 800 }
+
+/** One of each format, with lines too long for a phone. */
+export const FULL_CONTENT = `<h2>A heading</h2><p>Text with a <a href="https://example.com/">link</a>, <strong>bold</strong> and <code>code</code>.</p><ul><li><p>One</p></li><li><p>Two</p></li></ul><blockquote><p>A quote with <code>code</code></p></blockquote><pre><code>${"a long line of code ".repeat(12)}</code></pre><p>${"unbroken".repeat(20)}</p>`
+
+/** Until then, colours are half-faded and dialogs aren't at their full size. */
+export const animationsDone = (page: Page) =>
+  page.evaluate(() => Promise.allSettled(document.getAnimations().map((animation) => animation.finished)))

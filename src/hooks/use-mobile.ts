@@ -1,19 +1,18 @@
-import * as React from "react"
+import { useSyncExternalStore } from "react"
 
-const MOBILE_BREAKPOINT = 768
+/** Below Tailwind's `md`, where its `max-md:` styles apply: the sidebar is behind a menu button. */
+export const useIsMobile = () => useMediaQuery("(width < 48rem)")
 
-export function useIsMobile() {
-  const [isMobile, setIsMobile] = React.useState<boolean | undefined>(undefined)
+/** Content and Notes don't fit side by side. */
+export const useIsNarrow = () => useMediaQuery("(width < 1100px)")
 
-  React.useEffect(() => {
-    const mql = window.matchMedia(`(max-width: ${MOBILE_BREAKPOINT - 1}px)`)
-    const onChange = () => {
-      setIsMobile(window.innerWidth < MOBILE_BREAKPOINT)
-    }
-    mql.addEventListener("change", onChange)
-    setIsMobile(window.innerWidth < MOBILE_BREAKPOINT)
-    return () => mql.removeEventListener("change", onChange)
-  }, [])
-
-  return !!isMobile
+function useMediaQuery(query: string): boolean {
+  return useSyncExternalStore(
+    (onChange) => {
+      const list = window.matchMedia(query)
+      list.addEventListener("change", onChange)
+      return () => list.removeEventListener("change", onChange)
+    },
+    () => window.matchMedia(query).matches
+  )
 }

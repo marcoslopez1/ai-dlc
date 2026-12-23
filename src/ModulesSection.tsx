@@ -78,7 +78,9 @@ export function ModulesSection({ tracker, onAdd, ...actions }: Props) {
                       />
                     </div>
                   </TableCell>
-                  <TableCell className="font-medium wrap-anywhere whitespace-normal">{module.title}</TableCell>
+                  <TableHead scope="row" className="py-2 wrap-anywhere whitespace-normal">
+                    {module.title}
+                  </TableHead>
                   <TableCell>{module.html ? "Added" : <span className="text-muted-foreground">Empty</span>}</TableCell>
                   <TableCell>
                     {module.done ? <DoneBadge /> : <span className="text-muted-foreground">Not done</span>}

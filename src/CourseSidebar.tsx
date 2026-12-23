@@ -1,5 +1,4 @@
-import { Check, Moon, Settings2, Sun } from "lucide-react"
-import { Button } from "@/components/ui/button"
+import { Check, Settings2 } from "lucide-react"
 import { Progress } from "@/components/ui/progress"
 import {
   Sidebar,
@@ -11,40 +10,36 @@ import {
   SidebarMenuItem,
 } from "@/components/ui/sidebar"
 import { cn } from "@/lib/utils"
-import type { Theme } from "./storage"
+import { progressSummary } from "./progressSummary"
 import { progress, type Tracker } from "./tracker"
 
 type Props = {
   tracker: Tracker
   openId: string | undefined
   settingsOpen: boolean
-  theme: Theme
+  /** Goes beside the app's name. */
+  headerButton: React.ReactNode
   onOpen: (id: string) => void
   onOpenSettings: () => void
-  onSwitchTheme: () => void
 }
 
 export function CourseSidebar({
   tracker,
   openId,
   settingsOpen,
-  theme,
+  headerButton,
   onOpen,
   onOpenSettings,
-  onSwitchTheme,
 }: Props) {
   const { done, total } = progress(tracker)
-  const switchLabel = `Switch to ${theme === "dark" ? "light" : "dark"} mode`
-  const summary = `${done} of ${total} done`
+  const summary = progressSummary(tracker)
 
   return (
-    <Sidebar collapsible="none" className="shrink-0 border-r">
+    <Sidebar collapsible="none" className="min-h-0 shrink-0 border-r max-md:w-full max-md:border-r-0">
       <SidebarHeader className="gap-3 px-4 pt-5 pb-3">
         <div className="-my-1.5 flex items-center justify-between">
           <span className="font-semibold">Course Tracker</span>
-          <Button variant="ghost" size="icon" className="-mr-2" aria-label={switchLabel} title={switchLabel} onClick={onSwitchTheme}>
-            {theme === "dark" ? <Sun /> : <Moon />}
-          </Button>
+          {headerButton}
         </div>
         <Progress aria-label="Progress" value={done} max={total || 1} getValueLabel={() => summary} />
         <span className="text-sm text-muted-foreground">{summary}</span>
@@ -101,7 +96,7 @@ function Marker({ position, done, open }: { position: number; done: boolean; ope
           ? "border-primary bg-primary text-primary-foreground"
           : open
             ? "border-foreground text-foreground"
-            : "text-muted-foreground"
+            : "text-muted-foreground group-hover/menu-item:text-foreground"
       )}
     >
       {done ? <Check role="img" aria-label="Done" aria-hidden={false} className="size-3.5" /> : position}

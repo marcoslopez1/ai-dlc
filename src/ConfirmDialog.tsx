@@ -1,4 +1,3 @@
-import { useRef } from "react"
 import {
   AlertDialog,
   AlertDialogAction,
@@ -10,6 +9,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
 import { buttonVariants } from "@/components/ui/button"
+import { useReturnFocus } from "@/hooks/use-return-focus"
 
 type Props = {
   open: boolean
@@ -37,21 +37,16 @@ export function ConfirmDialog({
   onConfirm,
   onCloseAutoFocus,
 }: Props) {
-  // The dialog library only remembers buttons that it made itself.
-  const opener = useRef<Element>(null)
+  const returnFocus = useReturnFocus()
 
   return (
     <AlertDialog open={open} onOpenChange={(open) => !open && onClose()}>
       <AlertDialogContent
         className="gap-6 rounded-xl bg-popover sm:max-w-[480px]"
-        onOpenAutoFocus={() => {
-          opener.current = document.activeElement
-        }}
+        onOpenAutoFocus={returnFocus.onOpenAutoFocus}
         onCloseAutoFocus={(event) => {
           onCloseAutoFocus?.(event)
-          if (event.defaultPrevented) return
-          event.preventDefault()
-          if (opener.current instanceof HTMLElement) opener.current.focus()
+          if (!event.defaultPrevented) returnFocus.onCloseAutoFocus(event)
         }}
       >
         <AlertDialogHeader>

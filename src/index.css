@@ -140,7 +140,7 @@
     @apply border-l-2 pl-4 text-muted-foreground;
   }
   code {
-    @apply rounded-sm bg-muted px-1.5 py-0.5 font-mono text-sm;
+    @apply rounded-sm bg-muted px-1.5 py-0.5 font-mono text-sm text-foreground;
   }
   hr {
     @apply my-6;
@@ -148,9 +148,13 @@
 }
 /* Doubled to win over the editor's own rule, which would wrap long lines. */
 .content.content pre {
-  @apply overflow-x-auto rounded-lg border bg-code p-4 font-mono text-sm leading-6 whitespace-pre;
+  @apply overflow-x-auto outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 rounded-lg border bg-code p-4 font-mono text-sm leading-6 whitespace-pre;
 
   code {
     @apply bg-transparent p-0;
   }
+}
+/* In the editor, a code block that scrolls would be an extra stop for Tab. */
+.content.content.tiptap pre {
+  @apply wrap-anywhere whitespace-pre-wrap;
 }

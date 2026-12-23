@@ -9,7 +9,7 @@ export function SettingsCard({ id, title, actions, message, children }: Props) {
       <section aria-labelledby={id}>
         <CardContent className="flex flex-col gap-4">
           <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-4">
-            <div className="flex flex-1 basis-80 flex-col gap-1.5 text-sm">
+            <div className="flex min-w-0 flex-1 basis-80 flex-col gap-1.5 text-sm">
               <h2 id={id} className="text-base font-semibold">
                 {title}
               </h2>

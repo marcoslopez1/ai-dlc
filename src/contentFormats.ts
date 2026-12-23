@@ -27,7 +27,14 @@ export const contentFormats = [
   // Inline code can also be a link or bold.
   Code.extend({ excludes: "" }),
   // An item can start with a code block or a heading.
-  ListItem.extend({ content: "block+" }),
+  // Tab and Shift+Tab move the focus as everywhere else, or the keyboard couldn't leave a list without changing it.
+  ListItem.extend({
+    content: "block+",
+    addKeyboardShortcuts() {
+      const { Tab, "Shift-Tab": shiftTab, ...others } = this.parent?.() ?? {}
+      return others
+    },
+  }),
   // The Module's title is the page's only first-level heading.
   Heading.configure({ levels: [2, 3, 4] }).extend({
     parseHTML: () => [
@@ -71,6 +78,12 @@ export function contentToShow(html: string): string {
     // The browser doesn't show a line break at the very end, unless another one follows.
     const endsInBreak = last instanceof HTMLBRElement || (block.matches("code") && block.textContent.endsWith("\n"))
     if (!last || endsInBreak) block.append(document.createElement("br"))
+  }
+  // Long lines scroll sideways, which the keyboard can only do from inside.
+  for (const pre of content.querySelectorAll("pre")) {
+    pre.tabIndex = 0
+    pre.setAttribute("role", "group")
+    pre.setAttribute("aria-label", "Code")
   }
   return content.innerHTML
 }

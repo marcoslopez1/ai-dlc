@@ -1,16 +1,22 @@
+import { X } from "lucide-react"
 import { useEffect, useState } from "react"
 import { toast } from "sonner"
+import { Button } from "@/components/ui/button"
 import { SidebarProvider } from "@/components/ui/sidebar"
 import { Toaster } from "@/components/ui/sonner"
+import { useIsMobile } from "@/hooks/use-mobile"
 import { downloadBackup } from "./backupFile"
 import { downloadCourse } from "./courseFile"
 import { CourseSidebar } from "./CourseSidebar"
 import { applyDraft, hasUnsavedChanges, startDraft, type Draft } from "./draft"
 import { EditModule } from "./EditModule"
 import { NoModules } from "./NoModules"
+import { PhoneBar, PhoneMenu } from "./PhoneMenu"
+import { progressSummary } from "./progressSummary"
 import { Settings } from "./Settings"
 import { StorageAlerts } from "./StorageAlerts"
 import { Study } from "./Study"
+import { ThemeButton } from "./ThemeButton"
 import {
   createBackup,
   createCourse,
@@ -39,6 +45,11 @@ export function App({ course }: { course: Course }) {
   /** Where the learner was going when unsaved changes stopped them. */
   const [blocked, setBlocked] = useState<{ go: () => void }>()
 
+  const isMobile = useIsMobile()
+  const [menuOpen, setMenuOpen] = useState(false)
+  // Otherwise turning a phone on its side and back would open the menu again.
+  if (menuOpen && !isMobile) setMenuOpen(false)
+
   const open = openModule(tracker, chosenId)
   // Stay on a Module the app chose, so that marking it Done doesn't move on to the next one.
   if (open?.id !== chosenId) setChosenId(open?.id)
@@ -55,10 +66,14 @@ export function App({ course }: { course: Course }) {
   const leaveTo = (go: () => void) => (unsaved ? setBlocked({ go }) : go())
 
   const study = (id: string) => {
+    setMenuOpen(false)
     setChosenId(id)
     setScreen({ name: "study" })
   }
-  const openSettings = () => setScreen({ name: "settings" })
+  const openSettings = () => {
+    setMenuOpen(false)
+    setScreen({ name: "settings" })
+  }
   const edit = (module?: Module) => setScreen({ name: "edit", draft: startDraft(module) })
   const changeDraft = (changes: Partial<Draft>) =>
     setScreen((now) => (now.name === "edit" ? { ...now, draft: { ...now.draft, ...changes } } : now))
@@ -88,18 +103,48 @@ export function App({ course }: { course: Course }) {
     return saved
   }
 
+  const themeButton = <ThemeButton theme={theme} onSwitch={switchTheme} className="md:-mr-2" />
+  const sidebar = (
+    <CourseSidebar
+      tracker={tracker}
+      openId={screen.name === "study" ? open?.id : undefined}
+      settingsOpen={screen.name !== "study"}
+      headerButton={
+        isMobile ? (
+          <Button
+            variant="ghost"
+            size="icon"
+            className="-mr-2"
+            aria-label="Close menu"
+            title="Close menu"
+            onClick={() => setMenuOpen(false)}
+          >
+            <X />
+          </Button>
+        ) : (
+          themeButton
+        )
+      }
+      onOpen={(id) => leaveTo(() => study(id))}
+      onOpenSettings={() => leaveTo(openSettings)}
+    />
+  )
+
   return (
     <SidebarProvider className="h-svh overflow-hidden" style={{ "--sidebar-width": "272px" } as React.CSSProperties}>
-      <CourseSidebar
-        tracker={tracker}
-        openId={screen.name === "study" ? open?.id : undefined}
-        settingsOpen={screen.name !== "study"}
-        theme={theme}
-        onOpen={(id) => leaveTo(() => study(id))}
-        onOpenSettings={() => leaveTo(openSettings)}
-        onSwitchTheme={switchTheme}
-      />
+      {isMobile ? (
+        <PhoneMenu open={menuOpen} onClose={() => setMenuOpen(false)}>
+          {sidebar}
+        </PhoneMenu>
+      ) : (
+        sidebar
+      )}
       <div className="flex min-w-0 flex-1 flex-col">
+        {isMobile && (
+          <PhoneBar summary={progressSummary(tracker)} onOpenMenu={() => setMenuOpen(true)}>
+            {themeButton}
+          </PhoneBar>
+        )}
         <StorageAlerts loaded={loaded} saveFailed={saveFailed} />
         {screen.name === "study" &&
           (open ? (
@@ -145,10 +190,13 @@ export function App({ course }: { course: Course }) {
       </div>
       <UnsavedChangesDialog
         open={!!blocked}
-        onKeepEditing={() => setBlocked(undefined)}
+        onKeepEditing={() => {
+          setBlocked(undefined)
+          setMenuOpen(false)
+        }}
         onLeave={() => blocked?.go()}
       />
-      <Toaster theme={theme} position="bottom-right" offset={{ right: 20, bottom: 76 }} />
+      <Toaster theme={theme} position="bottom-right" offset={{ right: 20, bottom: 76 }} mobileOffset={{ bottom: 84 }} />
     </SidebarProvider>
   )
 }

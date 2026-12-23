@@ -36,7 +36,7 @@ export function EditModule({ draft, original, onChange, onCancel, onSave }: Prop
         }}
       >
         <div className="min-h-0 flex-1 overflow-y-auto">
-          <div className="mx-auto flex max-w-[800px] flex-col gap-6 px-10 pt-12 pb-10">
+          <div className="mx-auto flex max-w-[800px] flex-col gap-6 px-10 pt-12 pb-10 max-md:px-5 max-md:pt-7">
             <h1 className="text-3xl font-semibold tracking-tight">{draft.module ? "Edit Module" : "Add Module"}</h1>
             <div className="flex flex-col gap-2">
               <Label htmlFor="module-title">Title</Label>
@@ -65,10 +65,13 @@ export function EditModule({ draft, original, onChange, onCancel, onSave }: Prop
             </div>
           </div>
         </div>
-        <div className="flex justify-end gap-2 border-t px-5 py-3">
+        <div className="flex flex-wrap justify-end gap-2 border-t px-5 py-3">
           {original && (
             <Button type="button" variant="ghost" className="mr-auto" onClick={() => restore(original)}>
-              <RotateCcw /> Restore original
+              <RotateCcw />
+              <span>
+                Restore<span className="max-md:sr-only"> original</span>
+              </span>
             </Button>
           )}
           <Button type="button" variant="outline" onClick={onCancel}>
