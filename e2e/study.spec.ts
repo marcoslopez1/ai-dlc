@@ -122,12 +122,12 @@ test("follows the system's light or dark mode, in the design's colours and font"
     page.locator("body").evaluate((el, property) => getComputedStyle(el)[property], property)
 
   await page.emulateMedia({ colorScheme: "light" })
-  expect(await painted(page, await style("backgroundColor"))).toEqual([255, 255, 255, 255])
-  expect(await painted(page, await style("color"))).toEqual([0, 0, 0, 255])
+  await expect.poll(async () => painted(page, await style("backgroundColor"))).toEqual([255, 255, 255, 255])
+  await expect.poll(async () => painted(page, await style("color"))).toEqual([0, 0, 0, 255])
 
   await page.emulateMedia({ colorScheme: "dark" })
-  expect(await painted(page, await style("backgroundColor"))).toEqual(await painted(page, "oklch(0.145 0 0)"))
-  expect(await painted(page, await style("color"))).toEqual(await painted(page, "oklch(0.985 0 0)"))
+  await expect.poll(async () => painted(page, await style("backgroundColor"))).toEqual(await painted(page, "oklch(0.145 0 0)"))
+  await expect.poll(async () => painted(page, await style("color"))).toEqual(await painted(page, "oklch(0.985 0 0)"))
 
   const geistLoaded = () =>
     page.evaluate(() => [...document.fonts].some((f) => f.family.includes("Geist") && f.status === "loaded"))
