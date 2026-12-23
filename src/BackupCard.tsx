@@ -2,18 +2,9 @@ import { Clock, Download, TriangleAlert, Upload } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
 import { toast } from "sonner"
 import { Alert, AlertDescription } from "@/components/ui/alert"
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
 import { readBackupFile } from "./backupFile"
+import { ConfirmDialog } from "./ConfirmDialog"
 import { SettingsCard } from "./SettingsCard"
 import { backupIsOverdue, type Tracker } from "./tracker"
 
@@ -109,21 +100,16 @@ export function BackupCard({ tracker, onExport, onImport }: Props) {
           if (file) void importFile(file)
         }}
       />
-      <AlertDialog open={warning} onOpenChange={setWarning}>
-        <AlertDialogContent className="gap-6 rounded-xl bg-popover sm:max-w-[480px]">
-          <AlertDialogHeader>
-            <AlertDialogTitle>Replace everything with a Backup?</AlertDialogTitle>
-            <AlertDialogDescription>
-              Importing replaces every Module here, with its Content, Notes and Done marks. Export a Backup first if you
-              want to keep them.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={() => fileInput.current?.click()}>Choose Backup file</AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <ConfirmDialog
+        open={warning}
+        title="Replace everything with a Backup?"
+        confirmLabel="Choose Backup file"
+        onClose={() => setWarning(false)}
+        onConfirm={() => fileInput.current?.click()}
+      >
+        Importing replaces every Module here, with its Content, Notes and Done marks. Export a Backup first if you want
+        to keep them.
+      </ConfirmDialog>
     </>
   )
 }

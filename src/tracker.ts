@@ -110,13 +110,41 @@ export function firstModuleToOpen(tracker: Tracker): Module | undefined {
   return tracker.modules.find((m) => !m.done) ?? tracker.modules[0]
 }
 
-export function addModule(tracker: Tracker, { title, html }: ModuleText): Tracker {
-  const module: Module = { id: crypto.randomUUID(), title: title.trim(), html, notes: "", done: false }
-  return { ...tracker, modules: [...tracker.modules, module] }
+export function addModule(tracker: Tracker, text: ModuleText): Tracker {
+  return { ...tracker, modules: [...tracker.modules, newModule(text)] }
 }
 
 export function editModule(tracker: Tracker, id: string, { title, html }: ModuleText): Tracker {
   return updateModule(tracker, id, { title: title.trim(), html })
+}
+
+/** Changes nothing at the ends. */
+export function moveModule(tracker: Tracker, id: string, direction: "up" | "down"): Tracker {
+  const from = tracker.modules.findIndex((m) => m.id === id)
+  const to = direction === "up" ? from - 1 : from + 1
+  const module = tracker.modules[from]
+  if (!module || !tracker.modules[to]) return tracker
+  return { ...tracker, modules: tracker.modules.toSpliced(from, 1).toSpliced(to, 0, module) }
+}
+
+export function duplicateModule(tracker: Tracker, id: string): Tracker {
+  const modules = tracker.modules.flatMap((module) =>
+    module.id === id ? [module, newModule({ title: `${module.title} (copy)`, html: module.html })] : [module]
+  )
+  return { ...tracker, modules }
+}
+
+/** Its Original stays in the Tracker, which is how a course update knows not to bring the Module back. */
+export function deleteModule(tracker: Tracker, id: string): Tracker {
+  return { ...tracker, modules: tracker.modules.filter((m) => m.id !== id) }
+}
+
+export function hasOriginal(tracker: Tracker, id: string): boolean {
+  return !!originalOf(tracker.originals, id)
+}
+
+function newModule({ title, html }: ModuleText): Module {
+  return startModule({ id: crypto.randomUUID(), title: title.trim(), html })
 }
 
 function updateModule(tracker: Tracker, id: string, changes: Partial<Module>): Tracker {

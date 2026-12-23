@@ -14,6 +14,9 @@ import { Study } from "./Study"
 import {
   createBackup,
   createCourse,
+  deleteModule,
+  duplicateModule,
+  moveModule,
   openModule,
   originalToRestore,
   setDone,
@@ -116,6 +119,15 @@ export function App({ course }: { course: Course }) {
             tracker={tracker}
             onAdd={() => edit()}
             onEdit={edit}
+            onMove={(module, direction) => change((tracker) => moveModule(tracker, module.id, direction))}
+            onDuplicate={(module) => {
+              change((tracker) => duplicateModule(tracker, module.id))
+              toast(`Duplicated ${module.title}`)
+            }}
+            onDelete={(module) => {
+              change((tracker) => deleteModule(tracker, module.id))
+              toast(`Deleted ${module.title}`)
+            }}
             onExportBackup={exportBackup}
             onImportBackup={importBackup}
             onExportCourse={exportCourse}

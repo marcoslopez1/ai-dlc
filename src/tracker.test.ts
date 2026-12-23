@@ -5,8 +5,12 @@ import {
   backupIsOverdue,
   createBackup,
   createCourse,
+  deleteModule,
+  duplicateModule,
   editModule,
   firstModuleToOpen,
+  hasOriginal,
+  moveModule,
   openModule,
   originalToRestore,
   progress,
@@ -105,6 +109,46 @@ describe("editing a Module", () => {
 
     expect(modules[1]).toEqual({ ...before, title: "Grill me", html: "<p>New</p>" })
     expect(modules.toSpliced(1, 1)).toEqual(start.modules.toSpliced(1, 1))
+  })
+})
+
+describe("organising the course", () => {
+  const ids = (tracker: Tracker) => tracker.modules.map((m) => m.id).join(" ")
+  const three = startingTracker({ version: 1, modules: COURSE.modules.slice(0, 3) })
+
+  test("moves a Module up or down by one place", () => {
+    expect(ids(moveModule(three, "start-3", "up"))).toBe("start-1 start-3 start-2")
+    expect(ids(moveModule(three, "start-1", "down"))).toBe("start-2 start-1 start-3")
+  })
+
+  test("leaves everything as it is when a Module can't move any further", () => {
+    expect(moveModule(three, "start-1", "up")).toEqual(three)
+    expect(moveModule(three, "start-3", "down")).toEqual(three)
+  })
+
+  test("puts a Duplicate right after the first one, with its Content but without its Notes and Done mark", () => {
+    const text = { title: "Pick your path", html: "<p>Hi</p>" }
+    const tracker = setNotes(markDone(editModule(three, "start-1", text), 1), "start-1", "Mine")
+    const { modules } = duplicateModule(tracker, "start-1")
+    expect(modules).toHaveLength(4)
+    expect(modules.toSpliced(1, 1)).toEqual(tracker.modules)
+    expect(modules[1]).toMatchObject({ title: "Pick your path (copy)", html: "<p>Hi</p>", notes: "", done: false })
+    expect(tracker.modules.map((m) => m.id)).not.toContain(modules[1]!.id)
+  })
+
+  test("gives a Duplicate no Original, so course updates don't touch it", () => {
+    const tracker = duplicateModule(three, "start-1")
+    const copy = tracker.modules[1]!
+    expect(hasOriginal(tracker, "start-1")).toBe(true)
+    expect(hasOriginal(tracker, copy.id)).toBe(false)
+    const updated = updateFromCourse(tracker, { version: 1, modules: [{ ...COURSE.modules[0]!, html: "<p>New</p>" }] })
+    expect(updated.modules).toContainEqual(copy)
+  })
+
+  test("deletes only the Module that was chosen, for good", () => {
+    const tracker = deleteModule(three, "start-2")
+    expect(ids(tracker)).toBe("start-1 start-3")
+    expect(ids(updateFromCourse(tracker, { version: 1, modules: COURSE.modules.slice(0, 3) }))).toBe("start-1 start-3")
   })
 })
 
