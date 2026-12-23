@@ -24,7 +24,7 @@ Every push to `main` runs the tests, builds the app and publishes it to GitHub P
 
 This needs two repo settings: `main` as the default branch, and **Settings > Pages > Source** set to **GitHub Actions**.
 
-Your data is tied to the address. Renaming the repo or the GitHub account changes the address, so the app would open empty there. Until Backups can be exported and imported (#7), don't rely on it for real Notes.
+Your data is tied to the address. Renaming the repo or the GitHub account changes the address, so the app would open empty there. To move your data, export a Backup in Settings at the old address and import it at the new one.
 
 ## Where things are
 
@@ -33,6 +33,7 @@ Your data is tied to the address. Renaming the repo or the GitHub account change
 - `src/useTheme.ts`: light or dark; `index.html` sets the first one before the app starts
 - `src/draft.ts`: what is being typed on the edit page, and whether it has changed or can be saved
 - `src/contentFormats.ts`: the formats that Content can hold, and the cleaning that limits any HTML to them
+- `src/backupFile.ts`: downloads a Backup as a file, and reads one back
 - `src/storage.ts`: loads and saves the data in the browser ([ADR-0002](docs/adr/0002-originals-in-the-app-learner-data-in-the-browser.md))
 - `src/components/ui`: shadcn/ui components
 - `e2e`: browser tests

@@ -1,5 +1,19 @@
 import { describe, expect, test } from "vitest"
-import { addModule, editModule, firstModuleToOpen, openModule, progress, readTracker, setDone, setNotes, startingTracker, type Tracker } from "./tracker"
+import {
+  addModule,
+  backupIsOverdue,
+  createBackup,
+  editModule,
+  firstModuleToOpen,
+  openModule,
+  progress,
+  readBackup,
+  readTracker,
+  setDone,
+  setNotes,
+  startingTracker,
+  type Tracker,
+} from "./tracker"
 
 const markDone = (tracker: Tracker, ...positions: number[]) =>
   positions.reduce((t, position) => setDone(t, t.modules[position - 1]!.id, true), tracker)
@@ -133,5 +147,70 @@ describe("reading stored data", () => {
     ["a last Backup date that isn't a date", stored({ lastBackupAt: "soon" })],
   ])("rejects %s", (_, data) => {
     expect(readTracker(data)).toBeNull()
+  })
+})
+
+describe("a Backup", () => {
+  const exportedAt = new Date("2026-12-01T10:00:00.000Z")
+  const asIs = (html: string) => html
+  const full = () => {
+    const tracker = addModule(markDone(startingTracker(), 2), { title: "Extra", html: "<p>Try it</p>" })
+    return setNotes(tracker, "start-3", 'My "notes"\n')
+  }
+
+  test("brings back every Module with its title, Content, Notes, Done mark and position", () => {
+    const tracker = full()
+    const read = readBackup(JSON.stringify(createBackup(tracker, exportedAt)), asIs)
+    expect(read).toEqual({ state: "read", tracker: { ...tracker, lastBackupAt: "2026-12-01T10:00:00.000Z" } })
+  })
+
+  test("has its Content limited when it is read, and nothing else", () => {
+    const tracker = full()
+    const read = readBackup(JSON.stringify(createBackup(tracker, exportedAt)), (html) => html.toUpperCase())
+    expect(read).toMatchObject({ state: "read", tracker: { modules: tracker.modules.with(7, { ...tracker.modules[7]!, html: "<P>TRY IT</P>" }) } })
+  })
+
+  const good = createBackup(startingTracker(), exportedAt)
+  const file = (change: object) => JSON.stringify({ ...good, ...change })
+
+  test.each([
+    ["an empty file", ""],
+    ["text", "Dear learner"],
+    ["a file cut short", JSON.stringify(good).slice(0, -20)],
+    ["another app's JSON", '{"name":"course-tracker","version":"1.0.0"}'],
+    ["another app's JSON with a version number", '{"version":3,"sources":[]}'],
+    ["a file without its Modules", file({ modules: undefined })],
+    ["a file without its format version", file({ version: undefined })],
+    ["a Module without its Notes", file({ modules: [{ ...good.modules[0], notes: undefined }] })],
+    ["a file without its export date", file({ lastBackupAt: null })],
+  ])("rejects %s", (_, text) => {
+    expect(readBackup(text, asIs)).toEqual({ state: "not a Backup" })
+  })
+
+  test("says when a file has a format version it doesn't know, whatever its Modules look like", () => {
+    expect(readBackup(file({ version: 2, modules: [{ shape: "new" }] }), asIs)).toEqual({ state: "unknown version" })
+  })
+})
+
+describe("the Backup reminder", () => {
+  const now = new Date("2026-12-23T10:00:00.000Z")
+  const start = startingTracker()
+
+  test.each([
+    ["stays away while there is nothing of the learner's", start, false],
+    ["stays away while a Module is only renamed", editModule(start, "start-1", { title: "Choose", html: "" }), false],
+    ["shows once there are Notes", setNotes(start, "start-1", "Mine"), true],
+    ["shows once a Module is Done", markDone(start, 1), true],
+    ["shows once Content is changed", editModule(start, "start-1", { title: "Pick your path", html: "<p>Hi</p>" }), true],
+    ["shows once a Module is added with Content", addModule(start, { title: "Extra", html: "<p>Hi</p>" }), true],
+  ])("without a Backup, %s", (_, tracker, overdue) => {
+    expect(backupIsOverdue(tracker, now)).toBe(overdue)
+  })
+
+  test.each([
+    ["stays away when the last Backup is exactly two weeks old", "2026-12-09T10:00:00.000Z", false],
+    ["shows when it is over two weeks old", "2026-12-09T09:59:59.000Z", true],
+  ])("%s", (_, lastBackupAt, overdue) => {
+    expect(backupIsOverdue({ ...markDone(start, 1), lastBackupAt }, now)).toBe(overdue)
   })
 })

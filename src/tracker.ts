@@ -79,3 +79,36 @@ function isModule(data: unknown): data is Module {
 function isObject(data: unknown): data is Record<string, unknown> {
   return typeof data === "object" && data !== null
 }
+
+/** The Tracker as it goes into the file, and as it stays in the app: its last Backup is this one. */
+export function createBackup(tracker: Tracker, now: Date): Tracker {
+  return { ...tracker, lastBackupAt: now.toISOString() }
+}
+
+export type ReadBackup = { state: "read"; tracker: Tracker } | { state: "not a Backup" } | { state: "unknown version" }
+
+/** Checks a Backup file completely. `limitContent` must make any HTML safe, because anyone can write a file. */
+export function readBackup(text: string, limitContent: (html: string) => string): ReadBackup {
+  let data: unknown
+  try {
+    data = JSON.parse(text)
+  } catch {
+    return { state: "not a Backup" }
+  }
+  if (isObject(data) && typeof data.version === "number" && data.version !== 1 && Array.isArray(data.modules)) {
+    return { state: "unknown version" }
+  }
+  const tracker = readTracker(data)
+  // Every Backup has the date it was exported.
+  if (!tracker?.lastBackupAt) return { state: "not a Backup" }
+  return { state: "read", tracker: { ...tracker, modules: tracker.modules.map((m) => ({ ...m, html: limitContent(m.html) })) } }
+}
+
+const TWO_WEEKS = 14 * 24 * 60 * 60 * 1000
+
+/** Without a Backup, that is as soon as the learner has something to lose. */
+export function backupIsOverdue(tracker: Tracker, now: Date): boolean {
+  if (tracker.lastBackupAt) return now.getTime() - Date.parse(tracker.lastBackupAt) > TWO_WEEKS
+  const supplied = new Map(startingTracker().modules.map((m) => [m.id, m.html]))
+  return tracker.modules.some((m) => m.notes !== "" || m.done || m.html !== (supplied.get(m.id) ?? ""))
+}

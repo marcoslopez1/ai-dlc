@@ -1,12 +1,19 @@
 import { Pencil, Plus } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
+import { BackupCard } from "./BackupCard"
 import { DoneBadge } from "./DoneBadge"
 import type { Module, Tracker } from "./tracker"
 
-type Props = { tracker: Tracker; onAdd: () => void; onEdit: (module: Module) => void }
+type Props = {
+  tracker: Tracker
+  onAdd: () => void
+  onEdit: (module: Module) => void
+  onExport: () => void
+  onImport: (backup: Tracker) => boolean
+}
 
-export function Settings({ tracker, onAdd, onEdit }: Props) {
+export function Settings({ tracker, onAdd, onEdit, onExport, onImport }: Props) {
   return (
     <main className="min-h-0 flex-1 overflow-y-auto">
       <div className="mx-auto flex max-w-[1000px] flex-col gap-10 px-10 pt-12 pb-16">
@@ -67,6 +74,7 @@ export function Settings({ tracker, onAdd, onEdit }: Props) {
             </Table>
           </div>
         </section>
+        <BackupCard tracker={tracker} onExport={onExport} onImport={onImport} />
       </div>
     </main>
   )

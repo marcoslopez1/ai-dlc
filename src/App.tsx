@@ -2,6 +2,7 @@ import { useEffect, useState } from "react"
 import { toast } from "sonner"
 import { SidebarProvider } from "@/components/ui/sidebar"
 import { Toaster } from "@/components/ui/sonner"
+import { downloadBackup } from "./backupFile"
 import { CourseSidebar } from "./CourseSidebar"
 import { applyDraft, hasUnsavedChanges, startDraft, type Draft } from "./draft"
 import { EditModule } from "./EditModule"
@@ -9,7 +10,7 @@ import { NoModules } from "./NoModules"
 import { Settings } from "./Settings"
 import { StorageAlerts } from "./StorageAlerts"
 import { Study } from "./Study"
-import { openModule, setDone, setNotes, type Module } from "./tracker"
+import { createBackup, openModule, setDone, setNotes, type Module, type Tracker } from "./tracker"
 import { UnsavedChangesDialog } from "./UnsavedChangesDialog"
 import { useTheme } from "./useTheme"
 import { useTracker } from "./useTracker"
@@ -55,6 +56,18 @@ export function App() {
     openSettings()
   }
 
+  const exportBackup = () => {
+    const now = new Date()
+    downloadBackup(createBackup(tracker, now), now)
+    change((tracker) => createBackup(tracker, now))
+    toast("Backup exported")
+  }
+  const importBackup = (backup: Tracker) => {
+    const saved = changeIfSaved(() => backup)
+    if (saved) toast("Backup imported")
+    return saved
+  }
+
   return (
     <SidebarProvider className="h-svh overflow-hidden" style={{ "--sidebar-width": "272px" } as React.CSSProperties}>
       <CourseSidebar
@@ -81,7 +94,15 @@ export function App() {
           ) : (
             <NoModules onAdd={() => edit()} />
           ))}
-        {screen.name === "settings" && <Settings tracker={tracker} onAdd={() => edit()} onEdit={edit} />}
+        {screen.name === "settings" && (
+          <Settings
+            tracker={tracker}
+            onAdd={() => edit()}
+            onEdit={edit}
+            onExport={exportBackup}
+            onImport={importBackup}
+          />
+        )}
         {screen.name === "edit" && (
           <EditModule
             draft={screen.draft}
