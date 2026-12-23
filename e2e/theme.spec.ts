@@ -1,5 +1,5 @@
-import { expect, test, type Locator, type Page } from "@playwright/test"
-import { blockSaving, button, inList, KEY, openSettings, painted, title } from "./helpers"
+import { expect, type Locator, type Page } from "@playwright/test"
+import { blockSaving, button, inList, KEY, openSettings, painted, title, test } from "./helpers"
 
 const toDark = (page: Page) => button(page, "Switch to dark mode")
 const toLight = (page: Page) => button(page, "Switch to light mode")

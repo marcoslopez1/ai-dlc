@@ -1,4 +1,5 @@
-import { expect, type Page } from "@playwright/test"
+import { test as base, expect, type BrowserContext, type Page } from "@playwright/test"
+import type { Course } from "../src/tracker"
 
 export const TITLES = [
   "Pick your path",
@@ -9,6 +10,21 @@ export const TITLES = [
   "Code review",
   "The full loop",
 ]
+
+/** From now on, the app gets this course instead of the one in the repo. */
+export const serveCourse = (browser: BrowserContext | Page, modules: Course["modules"]) =>
+  browser.route(/\/course-[^/]*\.json$/, (route) => route.fulfill({ json: { version: 1, modules } }))
+
+/** Starts with seven Modules without Content, whatever the course in the repo holds, so that lessons can change freely. */
+export const test = base.extend({
+  context: async ({ context }, use) => {
+    await serveCourse(
+      context,
+      TITLES.map((title, i) => ({ id: `start-${i + 1}`, title, html: "" }))
+    )
+    await use(context)
+  },
+})
 
 export const moduleList = (page: Page) => page.getByRole("navigation", { name: "Modules" }).getByRole("button")
 export const inList = (page: Page, title: string) => moduleList(page).filter({ hasText: title })

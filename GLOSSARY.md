@@ -41,7 +41,7 @@ A complete saved copy of all **Modules** with their **Content**, **Notes** and *
 _Avoid_: Export file, sync
 
 **Tracker**:
-Everything the app keeps for the learner: all **Modules** in **Course order**, and when the last **Backup** was made.
+Everything the app keeps for the learner: all **Modules** in **Course order**, the **Originals** they last got, and when the last **Backup** was made.
 _Avoid_: State, store, database
 
 **Draft**:

@@ -1,5 +1,5 @@
-import { expect, test } from "@playwright/test"
-import { button, expectOpen, inList, moduleList, TITLES, painted } from "./helpers"
+import { expect } from "@playwright/test"
+import { button, expectOpen, inList, moduleList, TITLES, painted, test } from "./helpers"
 
 test.beforeEach(({ page }) => page.goto("./"))
 

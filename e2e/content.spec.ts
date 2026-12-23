@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs"
-import { expect, test, type Page } from "@playwright/test"
-import { button, expectOpen, heading, inList, notes, openSettings, openWithStored, rows, title, warning } from "./helpers"
+import { expect, type Page } from "@playwright/test"
+import { button, expectOpen, heading, inList, notes, openSettings, openWithStored, rows, title, warning, test } from "./helpers"
 
 const sampleEmail = readFileSync(new URL("./fixtures/sample-email.html", import.meta.url), "utf8")
 const editor = (page: Page) => page.getByRole("textbox", { name: "Content" })

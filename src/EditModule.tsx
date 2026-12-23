@@ -1,17 +1,31 @@
+import { RotateCcw } from "lucide-react"
+import { useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { ContentEditor } from "./ContentEditor"
 import { canSave, type Draft } from "./draft"
+import type { Original } from "./tracker"
 
 type Props = {
   draft: Draft
+  /** Only when the Module differs from it. */
+  original: Original | undefined
   onChange: (changes: Partial<Draft>) => void
   onCancel: () => void
   onSave: () => void
 }
 
-export function EditModule({ draft, onChange, onCancel, onSave }: Props) {
+export function EditModule({ draft, original, onChange, onCancel, onSave }: Props) {
+  // The editor only reads its Content when it starts, so restoring starts a new one.
+  const [restored, setRestored] = useState(0)
+
+  /** Like any other change, it isn't saved until the learner saves it. */
+  const restore = ({ title, html }: Original) => {
+    onChange({ title, html })
+    setRestored((times) => times + 1)
+  }
+
   return (
     <main className="min-h-0 flex-1">
       <form
@@ -42,6 +56,7 @@ export function EditModule({ draft, onChange, onCancel, onSave }: Props) {
                 Paste the lesson email here. Headings, lists, links and code are kept; images are left out.
               </p>
               <ContentEditor
+                key={restored}
                 html={draft.html}
                 onChange={(html) => onChange({ html })}
                 labelledBy="content-label"
@@ -51,6 +66,11 @@ export function EditModule({ draft, onChange, onCancel, onSave }: Props) {
           </div>
         </div>
         <div className="flex justify-end gap-2 border-t px-5 py-3">
+          {original && (
+            <Button type="button" variant="ghost" className="mr-auto" onClick={() => restore(original)}>
+              <RotateCcw /> Restore original
+            </Button>
+          )}
           <Button type="button" variant="outline" onClick={onCancel}>
             Cancel
           </Button>

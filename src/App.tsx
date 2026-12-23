@@ -3,6 +3,7 @@ import { toast } from "sonner"
 import { SidebarProvider } from "@/components/ui/sidebar"
 import { Toaster } from "@/components/ui/sonner"
 import { downloadBackup } from "./backupFile"
+import { downloadCourse } from "./courseFile"
 import { CourseSidebar } from "./CourseSidebar"
 import { applyDraft, hasUnsavedChanges, startDraft, type Draft } from "./draft"
 import { EditModule } from "./EditModule"
@@ -10,15 +11,25 @@ import { NoModules } from "./NoModules"
 import { Settings } from "./Settings"
 import { StorageAlerts } from "./StorageAlerts"
 import { Study } from "./Study"
-import { createBackup, openModule, setDone, setNotes, type Module, type Tracker } from "./tracker"
+import {
+  createBackup,
+  createCourse,
+  openModule,
+  originalToRestore,
+  setDone,
+  setNotes,
+  type Course,
+  type Module,
+  type Tracker,
+} from "./tracker"
 import { UnsavedChangesDialog } from "./UnsavedChangesDialog"
 import { useTheme } from "./useTheme"
 import { useTracker } from "./useTracker"
 
 type Screen = { name: "study" } | { name: "settings" } | { name: "edit"; draft: Draft }
 
-export function App() {
-  const { tracker, loaded, saveFailed, change, changeIfSaved, replaceIfSaved } = useTracker()
+export function App({ course }: { course: Course }) {
+  const { tracker, loaded, saveFailed, change, changeIfSaved, replaceIfSaved } = useTracker(course)
   const { theme, switchTheme } = useTheme()
   const [chosenId, setChosenId] = useState<string>()
   const [screen, setScreen] = useState<Screen>({ name: "study" })
@@ -64,6 +75,10 @@ export function App() {
     )
     toast("Backup exported")
   }
+  const exportCourse = () => {
+    downloadCourse(createCourse(tracker))
+    toast("Course exported")
+  }
   const importBackup = (backup: Tracker) => {
     const saved = replaceIfSaved(backup)
     if (saved) toast("Backup imported")
@@ -103,11 +118,13 @@ export function App() {
             onEdit={edit}
             onExport={exportBackup}
             onImport={importBackup}
+            onExportCourse={exportCourse}
           />
         )}
         {screen.name === "edit" && (
           <EditModule
             draft={screen.draft}
+            original={screen.draft.module && originalToRestore(tracker, screen.draft.module.id)}
             onChange={changeDraft}
             onCancel={() => leaveTo(openSettings)}
             onSave={() => saveDraft(screen.draft)}

@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs"
-import { expect, test, type Page } from "@playwright/test"
+import { expect, type Page } from "@playwright/test"
 import {
   allowSaving,
   blockSaving,
@@ -12,6 +12,7 @@ import {
   openSettings,
   openWithStored,
   rows,
+  test,
   title,
   TITLES,
   unreadable,

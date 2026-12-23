@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "modules": [
+    {
+      "id": "start-1",
+      "title": "Pick your path",
+      "html": ""
+    },
+    {
+      "id": "start-2",
+      "title": "Grill with docs",
+      "html": ""
+    },
+    {
+      "id": "start-3",
+      "title": "Prototype and handoff",
+      "html": ""
+    },
+    {
+      "id": "start-4",
+      "title": "Spec and tickets",
+      "html": ""
+    },
+    {
+      "id": "start-5",
+      "title": "Sandcastle",
+      "html": ""
+    },
+    {
+      "id": "start-6",
+      "title": "Code review",
+      "html": ""
+    },
+    {
+      "id": "start-7",
+      "title": "The full loop",
+      "html": ""
+    }
+  ]
+}

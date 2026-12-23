@@ -1,5 +1,5 @@
-import { expect, test } from "@playwright/test"
-import { allowSaving, blockSaving, button, cannotSave, expectOpen, inList, notes, openSettings } from "./helpers"
+import { expect } from "@playwright/test"
+import { allowSaving, blockSaving, button, cannotSave, expectOpen, inList, notes, openSettings, test } from "./helpers"
 
 test.beforeEach(({ page }) => page.goto("./"))
 

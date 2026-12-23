@@ -21,6 +21,19 @@ The browser tests build the app and start it themselves. They need Playwright's 
 
 ## Publishing
 
+### Sharing lessons
+
+Everyone starts with the course in `src/course.json`. The repo and the site are public, and old versions stay in the repo's history, so add only lessons whose author has agreed to that. Until then, the course keeps its seven Modules without Content.
+
+1. Prepare the lessons in the app, in Settings. Correct a Module by editing it: a Module added in its place counts as a new one for learners.
+2. Choose **Export course**. It downloads `course.json` with every Module's title, Content and order, without Notes and Done marks.
+3. Open the file and check that it holds only what everyone should see. To leave a Module out, remove its whole entry. Never change an `id`: it connects a lesson to each learner's Notes and Done mark.
+4. Replace `src/course.json` with it, run `npm run check` and push to `main`.
+
+Learners get the change the next time they open the app. Modules that they edited stay as they are, and so do all Notes and Done marks. A Module that is no longer in the file disappears for learners who never used it, and becomes the others' own.
+
+### On GitHub
+
 Every push to another branch runs `npm run check` on GitHub (`.github/workflows/check.yml`).
 
 Every push to `main` runs it too, then builds the app and publishes it to GitHub Pages (`.github/workflows/publish.yml`). If a check fails, the published version stays as it was. After publishing, the workflow waits for the new version and tests it at the real address. If its `live` job fails, the new version is already out, so look at the app. To publish again without a change, run the Publish workflow from the repo's Actions tab.
@@ -36,10 +49,12 @@ Your data is tied to the address. Renaming the repo or the GitHub account change
 - `src/useTheme.ts`: light or dark; `index.html` sets the first one before the app starts
 - `src/draft.ts`: what is being typed on the edit page, and whether it has changed or can be saved
 - `src/contentFormats.ts`: the formats that Content can hold, and the cleaning that limits any HTML to them
+- `src/course.json`: the Originals, which everyone starts with
+- `src/courseFile.ts`: loads that file, and downloads a new one
 - `src/backupFile.ts`: downloads a Backup as a file, and reads one back
 - `src/storage.ts`: loads and saves the data in the browser ([ADR-0002](docs/adr/0002-originals-in-the-app-learner-data-in-the-browser.md))
 - `src/components/ui`: shadcn/ui components
-- `e2e`: browser tests
+- `e2e`: browser tests. They replace `src/course.json` with a made-up course
 - `e2e/fixtures/sample-email.html`: a made-up, messy lesson email for testing paste
 
 Terms are defined in [GLOSSARY.md](GLOSSARY.md). Changes are reviewed against [CODING_STANDARDS.md](CODING_STANDARDS.md).
