@@ -12,7 +12,9 @@ import {
   openSettings,
   openWithStored,
   rows,
+  title,
   TITLES,
+  unreadable,
 } from "./helpers"
 
 const NOW = new Date("2026-12-23T12:00:00")
@@ -132,8 +134,8 @@ test("a crafted file can't run code, in what is shown or in what is kept", async
   await openSettings(page)
   const html =
     '<p>Safe<img src="x" onerror="window.hacked = true"></p><script>window.hacked = true</script><p><a href="javascript:window.hacked = true">Link</a></p><iframe srcdoc="<script>parent.hacked = true</script>"></iframe>'
-  const title = '<img src="x" onerror="window.hacked = true">'
-  await importBackup(page, backup(module({ title, html }), module({ id: "b", title: "Only an image", html: '<img src="x">' })))
+  const craftedTitle = '<img src="x" onerror="window.hacked = true">'
+  await importBackup(page, backup(module({ title: craftedTitle, html }), module({ id: "b", title: "Only an image", html: '<img src="x">' })))
 
   await expect(rows(page).nth(1)).toContainText("Added")
   await expect(rows(page).nth(2)).toContainText("Empty")
@@ -178,10 +180,42 @@ test("a small reminder shows when a Backup is overdue, until one is exported", a
 
 test("importing a Backup clears the message that stored data couldn't be read", async ({ page }) => {
   await openWithStored(page, "damaged")
-  const unreadable = page.getByRole("alert").filter({ hasText: "Your saved data couldn't be read" })
-  await expect(unreadable).toBeVisible()
+  await expect(unreadable(page)).toBeVisible()
   await openSettings(page)
   await importBackup(page, backup(module({})))
   await expect(rows(page)).toHaveCount(2)
-  await expect(unreadable).toHaveCount(0)
+  await expect(unreadable(page)).toHaveCount(0)
+})
+
+test("a Backup too big for the browser is rejected without a warning about other changes", async ({ page }) => {
+  await openSettings(page)
+  await importBackup(page, backup(module({ notes: "x".repeat(11_000_000) })))
+  await expect(problem(page)).toContainText("couldn't be saved")
+  await expect(cannotSave(page)).toHaveCount(0)
+
+  await inList(page, "Sandcastle").click()
+  await button(page, "Mark as done").click()
+  await page.reload()
+  await expect(page.getByText("1 of 7 done", { exact: true })).toBeVisible()
+})
+
+test("leaving Settings before a slow file is read cancels the import, so an edit isn't lost", async ({ page }) => {
+  await openSettings(page)
+  await page.evaluate(() => {
+    const original = Blob.prototype.text
+    const finish = new Promise<void>((resolve) => Object.assign(window, { finishReading: resolve }))
+    Blob.prototype.text = async function () {
+      await finish
+      return original.call(this)
+    }
+  })
+  await importBackup(page, backup(module({})))
+  await button(page, "Edit Pick your path").click()
+  await title(page).fill("Choose a path")
+  await page.evaluate(() => (window as unknown as { finishReading: () => void }).finishReading())
+
+  await expect(page.getByText("Import cancelled because you left Settings")).toBeVisible()
+  await button(page, "Save Module").click()
+  await expect(rows(page)).toHaveCount(TITLES.length + 1)
+  await expect(rows(page).nth(1)).toContainText("Choose a path")
 })

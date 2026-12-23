@@ -34,11 +34,12 @@ export function useTracker() {
     loaded,
     /** True from a failed save until one succeeds. */
     saveFailed,
-    /** Makes the change even if it can't be saved, so nothing the learner did disappears from the screen. */
+    /** Makes the change even if it can't be saved, so nothing the learner did disappears from the screen. Returns the result. */
     change(change: Change) {
       const next = change(latest.current)
       show(next)
       save(next)
+      return next
     },
     /** Makes the change only if it can be saved. Returns whether it was. */
     changeIfSaved,
@@ -46,6 +47,8 @@ export function useTracker() {
     replaceIfSaved(next: Tracker) {
       const saved = changeIfSaved(() => next)
       if (saved) setLoaded({ state: "loaded", tracker: next })
+      // It may only have been too big. Saving the current Tracker again shows whether the learner's changes are at risk.
+      else save(latest.current)
       return saved
     },
   }

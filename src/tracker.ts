@@ -106,7 +106,7 @@ export function readBackup(text: string, limitContent: (html: string) => string)
 
 const TWO_WEEKS = 14 * 24 * 60 * 60 * 1000
 
-/** Without a Backup, that is as soon as the learner has something to lose. */
+/** Without a Backup, that is as soon as there are Notes, Done marks or changed Content. A changed title alone doesn't count. */
 export function backupIsOverdue(tracker: Tracker, now: Date): boolean {
   if (tracker.lastBackupAt) return now.getTime() - Date.parse(tracker.lastBackupAt) > TWO_WEEKS
   const originals = new Map(startingTracker().modules.map((m) => [m.id, m.html]))

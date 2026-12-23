@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test"
-import { allowSaving, blockSaving, button, cannotSave, expectOpen, moduleList, openWithStored } from "./helpers"
+import { allowSaving, blockSaving, button, cannotSave, expectOpen, moduleList, openWithStored, unreadable } from "./helpers"
 
 test("a failed save of a Done mark says so until saving works again", async ({ page }) => {
   await page.goto("./")
@@ -24,14 +24,13 @@ for (const [name, stored] of [
 ] as const) {
   test(`stored data that is ${name} is reported and kept, not silently replaced`, async ({ page }) => {
     await openWithStored(page, stored)
-    const unreadable = page.getByRole("alert").filter({ hasText: "Your saved data couldn't be read" })
-    await expect(unreadable).toBeVisible()
+    await expect(unreadable(page)).toBeVisible()
     await expect(moduleList(page)).toHaveCount(7)
 
     await button(page, "Mark as done").click()
     await page.reload()
     await expect(page.getByText("1 of 7 done", { exact: true })).toBeVisible()
-    await expect(unreadable).toHaveCount(0)
+    await expect(unreadable(page)).toHaveCount(0)
     expect(await page.evaluate(() => Object.values(localStorage))).toContain(stored)
   })
 }

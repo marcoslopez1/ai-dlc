@@ -1,5 +1,6 @@
 import { Clock, Download, TriangleAlert, Upload } from "lucide-react"
-import { useRef, useState } from "react"
+import { useEffect, useRef, useState } from "react"
+import { toast } from "sonner"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import {
   AlertDialog,
@@ -34,8 +35,21 @@ export function BackupCard({ tracker, onExport, onImport }: Props) {
   const [problem, setProblem] = useState<keyof typeof PROBLEMS>()
   const fileInput = useRef<HTMLInputElement>(null)
 
+  const showing = useRef(false)
+  useEffect(() => {
+    showing.current = true
+    return () => {
+      showing.current = false
+    }
+  }, [])
+
   const importFile = async (file: File) => {
     const read = await readBackupFile(file)
+    // By now the learner could be editing a Module that the Backup would replace.
+    if (!showing.current) {
+      toast("Import cancelled because you left Settings")
+      return
+    }
     if (read.state !== "read") setProblem(read.state)
     else if (!onImport(read.tracker)) setProblem("not saved")
   }

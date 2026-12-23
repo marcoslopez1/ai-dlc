@@ -58,9 +58,10 @@ export function App() {
 
   const exportBackup = () => {
     const now = new Date()
-    const backup = createBackup(tracker, now)
-    downloadBackup(backup, now)
-    change(() => backup)
+    downloadBackup(
+      change((tracker) => createBackup(tracker, now)),
+      now
+    )
     toast("Backup exported")
   }
   const importBackup = (backup: Tracker) => {
