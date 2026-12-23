@@ -12,6 +12,10 @@ _Avoid_: Lesson, training module, chapter
 The learning material inside a **Module**, as supplied by the course.
 _Avoid_: Body, description
 
+**Original**:
+The title and **Content** that the course supplies for a **Module**, the same for every learner. A learner's edits change only their own version, and they can go back to the Original.
+_Avoid_: Default, template, master
+
 **Notes**:
 The learner's own writing about a **Module**, separate from its **Content**. Each Module has exactly one Notes area.
 _Avoid_: Comments, journal
