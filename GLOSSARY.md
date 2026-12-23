@@ -1,6 +1,6 @@
 # Course Tracker
 
-A personal tool for one learner to work through a single AI coding course and see how far they have got.
+A tool for learners to work through a single AI coding course and see how far they have got. Anyone with the link can use it. Each learner has their own **Tracker**, which nobody else can see or change.
 
 ## Language
 
