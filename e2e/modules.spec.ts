@@ -90,8 +90,9 @@ test("deleting asks first, and mentions Notes and course updates only when they 
   await expect(rows(page)).toHaveCount(5)
 
   await button(page, "Delete Lesson two").click()
-  await button(page, "Delete Module").click()
-  await expect(page.getByText("Deleted Lesson two")).toBeVisible()
+  // The second click of a double-click does nothing.
+  await button(page, "Delete Module").dblclick()
+  await expect(page.getByText("Deleted Lesson two")).toHaveCount(1)
   await expectOrder(page, "Lesson one", "Lesson one \\(copy\\)", "Lesson three")
   await expect(button(page, "Delete Lesson three")).toBeFocused()
 

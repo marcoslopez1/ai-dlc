@@ -21,8 +21,8 @@ type Props = {
   destructive?: boolean
   onClose: () => void
   onConfirm: () => void
-  /** Focus returns to where it was, unless this moves it and prevents that. */
-  onCloseAutoFocus?: (event: Event) => void
+  /** The dialog has gone and focus is back where it was, so this can move it. */
+  onClosed?: () => void
 }
 
 /** Focuses Cancel first and closes with Escape. */
@@ -35,21 +35,22 @@ export function ConfirmDialog({
   destructive = false,
   onClose,
   onConfirm,
-  onCloseAutoFocus,
+  onClosed,
 }: Props) {
   const returnFocus = useReturnFocus()
 
   return (
     <AlertDialog open={open} onOpenChange={(open) => !open && onClose()}>
       <AlertDialogContent
-        className="gap-6 rounded-xl bg-popover sm:max-w-[480px]"
+        className="flex max-h-[calc(100svh-2rem)] flex-col gap-6 rounded-xl bg-popover sm:max-w-[480px]"
         onOpenAutoFocus={returnFocus.onOpenAutoFocus}
         onCloseAutoFocus={(event) => {
-          onCloseAutoFocus?.(event)
-          if (!event.defaultPrevented) returnFocus.onCloseAutoFocus(event)
+          returnFocus.onCloseAutoFocus(event)
+          onClosed?.()
         }}
       >
-        <AlertDialogHeader>
+        {/* With a very long title, the buttons stay in view. */}
+        <AlertDialogHeader className="min-h-0 overflow-y-auto">
           <AlertDialogTitle className="wrap-anywhere">{title}</AlertDialogTitle>
           <AlertDialogDescription>{children}</AlertDialogDescription>
         </AlertDialogHeader>
@@ -57,7 +58,8 @@ export function ConfirmDialog({
           <AlertDialogCancel>{cancelLabel}</AlertDialogCancel>
           <AlertDialogAction
             className={buttonVariants({ variant: destructive ? "destructive" : "default" })}
-            onClick={onConfirm}
+            // The dialog stays a moment while it closes, and a double-click would confirm twice.
+            onClick={() => open && onConfirm()}
           >
             {confirmLabel}
           </AlertDialogAction>

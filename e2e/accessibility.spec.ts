@@ -9,9 +9,10 @@ import {
   FULL_CONTENT,
   heading,
   inList,
-  KEY,
+  notes,
   openMenu,
   openSettings,
+  openWithStored,
   painted,
   PHONE,
   rows,
@@ -20,6 +21,7 @@ import {
   test,
   title,
   unreadable,
+  warning,
 } from "./helpers"
 
 const WIDE = { width: 1280, height: 720 }
@@ -59,6 +61,7 @@ for (const colorScheme of ["light", "dark"] as const) {
         await expectAccessible(page)
         if (viewport !== WIDE) {
           await page.getByRole("tab", { name: "Notes" }).click()
+          await expect(notes(page, "Lesson one")).toBeVisible()
           await expectAccessible(page)
         }
         if (phone) {
@@ -85,12 +88,20 @@ for (const colorScheme of ["light", "dark"] as const) {
         await button(page, "Delete Lesson two").click()
         await expect(page.getByRole("alertdialog")).toBeVisible()
         await expectAccessible(page)
+        await button(page, "Cancel").click()
+        await button(page, "Import Backup").click()
+        await expect(page.getByRole("alertdialog")).toBeVisible()
+        await expectAccessible(page)
       })
 
       test("Edit a Module passes the accessibility check", async ({ page }) => {
         await page.goto("./")
         await toSettings(page)
+        // Only a changed Module can be restored.
         await button(page, "Edit Lesson one").click()
+        await title(page).fill("Renamed")
+        await button(page, "Save Module").click()
+        await button(page, "Edit Renamed").click()
         await content(page).getByText("bold").click()
         await expect(button(page, "Bold")).toHaveAttribute("aria-pressed", "true")
         await expectAccessible(page)
@@ -99,21 +110,23 @@ for (const colorScheme of ["light", "dark"] as const) {
         await button(page, "Save Module").click()
         await expect(cannotSave(page)).toBeVisible()
         await expectAccessible(page)
+        await button(page, "Restore original").click()
+        await title(page).fill("Changed again")
+        await button(page, "Cancel").click()
+        await expect(warning(page)).toBeVisible()
+        await expectAccessible(page)
       })
 
       test("the empty and error screens pass the accessibility check", async ({ page }) => {
         const empty = { version: 1, modules: [], originals: [], lastBackupAt: null }
-        await page.goto("./")
-        await page.evaluate(([key, stored]) => localStorage.setItem(key!, stored!), [KEY, JSON.stringify(empty)])
         await serveCourse(page, [])
-        await page.reload()
+        await openWithStored(page, JSON.stringify(empty))
         await expect(heading(page)).toHaveText("No Modules yet")
         await expectAccessible(page)
         await toSettings(page)
         await expectAccessible(page)
 
-        await page.evaluate((key) => localStorage.setItem(key, "broken"), KEY)
-        await page.reload()
+        await openWithStored(page, "broken")
         await expect(unreadable(page)).toBeVisible()
         await expectAccessible(page)
 
@@ -163,7 +176,7 @@ test("everything can be reached by keyboard, in order, with visible focus", asyn
   const sidebar = ["Switch to dark mode", "1Lesson one", "2Lesson two", "Settings"]
   expect(await tabThrough(page)).toEqual([
     ...sidebar,
-    "Lesson one",
+    "Content",
     "link",
     "Code",
     "Notes for Lesson one",
@@ -273,4 +286,46 @@ test("text keeps its contrast under the mouse", async ({ page }) => {
     return Math.max(a, b) / Math.min(a, b)
   }
   await expect.poll(contrast).toBeGreaterThanOrEqual(4.5)
+})
+
+test("focus stays in place when a button that was pressed can't be pressed again", async ({ page }) => {
+  await page.goto("./")
+  await button(page, "Next").focus()
+  await page.keyboard.press("Enter")
+  await expect(heading(page)).toHaveText("Lesson two")
+  await expect(button(page, "Previous")).toBeFocused()
+  await page.keyboard.press("Enter")
+  await expect(heading(page)).toHaveText("Lesson one")
+  await expect(button(page, "Next")).toBeFocused()
+})
+
+test("leaving the edit page returns focus to the button for that Module", async ({ page }) => {
+  await page.goto("./")
+  await openSettings(page)
+  await button(page, "Edit Lesson two").click()
+  await button(page, "Cancel").click()
+  await expect(button(page, "Edit Lesson two")).toBeFocused()
+
+  await button(page, "Edit Lesson two").click()
+  await title(page).fill("Changed")
+  await button(page, "Cancel").click()
+  await button(page, "Leave without saving").click()
+  await expect(button(page, "Edit Lesson two")).toBeFocused()
+
+  await button(page, "Edit Lesson two").click()
+  await title(page).fill("Changed")
+  await button(page, "Save Module").click()
+  await expect(button(page, "Edit Changed")).toBeFocused()
+
+  await button(page, "Add Module").click()
+  await button(page, "Cancel").click()
+  await expect(button(page, "Add Module")).toBeFocused()
+
+  // From the sidebar, focus stays there.
+  await button(page, "Add Module").click()
+  await title(page).fill("Extra")
+  await inList(page, "Lesson one").click()
+  await button(page, "Leave without saving").click()
+  await expect(heading(page)).toHaveText("Lesson one")
+  await expect(inList(page, "Lesson one")).toBeFocused()
 })

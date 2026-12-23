@@ -1,5 +1,5 @@
 import { X } from "lucide-react"
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { SidebarProvider } from "@/components/ui/sidebar"
@@ -35,7 +35,7 @@ import { UnsavedChangesDialog } from "./UnsavedChangesDialog"
 import { useTheme } from "./useTheme"
 import { useTracker } from "./useTracker"
 
-type Screen = { name: "study" } | { name: "settings" } | { name: "edit"; draft: Draft }
+type Screen = { name: "study" } | { name: "settings"; edited?: string } | { name: "edit"; draft: Draft }
 
 export function App({ course }: { course: Course }) {
   const { tracker, loaded, saveFailed, change, changeIfSaved, replaceIfSaved } = useTracker(course)
@@ -44,6 +44,8 @@ export function App({ course }: { course: Course }) {
   const [screen, setScreen] = useState<Screen>({ name: "study" })
   /** Where the learner was going when unsaved changes stopped them. */
   const [blocked, setBlocked] = useState<{ go: () => void }>()
+  /** Set while the dialog closes, because it holds the focus until then. */
+  const leaving = useRef<() => void>(undefined)
 
   const isMobile = useIsMobile()
   const [menuOpen, setMenuOpen] = useState(false)
@@ -74,6 +76,7 @@ export function App({ course }: { course: Course }) {
     setMenuOpen(false)
     setScreen({ name: "settings" })
   }
+  const backToSettings = (draft: Draft) => setScreen({ name: "settings", edited: draft.module?.id ?? "new" })
   const edit = (module?: Module) => setScreen({ name: "edit", draft: startDraft(module) })
   const changeDraft = (changes: Partial<Draft>) =>
     setScreen((now) => (now.name === "edit" ? { ...now, draft: { ...now.draft, ...changes } } : now))
@@ -82,7 +85,7 @@ export function App({ course }: { course: Course }) {
     // Stay on the edit page when saving fails, so the changes aren't lost.
     if (!changeIfSaved((tracker) => applyDraft(tracker, draft))) return
     toast("Module saved")
-    openSettings()
+    backToSettings(draft)
   }
 
   const exportBackup = () => {
@@ -162,6 +165,7 @@ export function App({ course }: { course: Course }) {
         {screen.name === "settings" && (
           <Settings
             tracker={tracker}
+            edited={screen.edited}
             onAdd={() => edit()}
             onEdit={edit}
             onMove={(module, direction) => change((tracker) => moveModule(tracker, module.id, direction))}
@@ -183,7 +187,7 @@ export function App({ course }: { course: Course }) {
             draft={screen.draft}
             original={screen.draft.module && originalToRestore(tracker, screen.draft.module.id)}
             onChange={changeDraft}
-            onCancel={() => leaveTo(openSettings)}
+            onCancel={() => leaveTo(() => backToSettings(screen.draft))}
             onSave={() => saveDraft(screen.draft)}
           />
         )}
@@ -194,7 +198,13 @@ export function App({ course }: { course: Course }) {
           setBlocked(undefined)
           setMenuOpen(false)
         }}
-        onLeave={() => blocked?.go()}
+        onLeave={() => {
+          leaving.current = blocked?.go
+        }}
+        onClosed={() => {
+          leaving.current?.()
+          leaving.current = undefined
+        }}
       />
       <Toaster theme={theme} position="bottom-right" offset={{ right: 20, bottom: 76 }} mobileOffset={{ bottom: 84 }} />
     </SidebarProvider>

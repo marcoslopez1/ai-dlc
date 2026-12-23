@@ -1,8 +1,8 @@
 import { ConfirmDialog } from "./ConfirmDialog"
 
-type Props = { open: boolean; onKeepEditing: () => void; onLeave: () => void }
+type Props = { open: boolean; onKeepEditing: () => void; onLeave: () => void; onClosed: () => void }
 
-export function UnsavedChangesDialog({ open, onKeepEditing, onLeave }: Props) {
+export function UnsavedChangesDialog({ open, onKeepEditing, onLeave, onClosed }: Props) {
   return (
     <ConfirmDialog
       open={open}
@@ -12,6 +12,7 @@ export function UnsavedChangesDialog({ open, onKeepEditing, onLeave }: Props) {
       destructive
       onClose={onKeepEditing}
       onConfirm={onLeave}
+      onClosed={onClosed}
     >
       Your changes to this Module will be lost.
     </ConfirmDialog>

@@ -1,21 +1,27 @@
 import { ArrowDown, ArrowUp, Copy, Pencil, Plus, Trash2 } from "lucide-react"
-import { useEffect, useRef, useState } from "react"
+import { useRef, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
+import { useStepButtons } from "@/hooks/use-step-buttons"
 import { ConfirmDialog } from "./ConfirmDialog"
 import { DoneBadge } from "./DoneBadge"
-import { hasOriginal, type Module, type Tracker } from "./tracker"
+import { hasOriginal, type Direction, type Module, type Tracker } from "./tracker"
 
 export type ModuleActions = {
   onEdit: (module: Module) => void
-  onMove: (module: Module, direction: "up" | "down") => void
+  onMove: (module: Module, direction: Direction) => void
   onDuplicate: (module: Module) => void
   onDelete: (module: Module) => void
 }
 
-type Props = ModuleActions & { tracker: Tracker; onAdd: () => void }
+type Props = ModuleActions & {
+  tracker: Tracker
+  /** The Module that the learner comes back from editing, or "new". Its button takes the focus. */
+  edited: string | undefined
+  onAdd: () => void
+}
 
-export function ModulesSection({ tracker, onAdd, ...actions }: Props) {
+export function ModulesSection({ tracker, edited, onAdd, ...actions }: Props) {
   const { modules } = tracker
   const addButton = useRef<HTMLButtonElement>(null)
   // Stays set while the dialog closes, so that its text doesn't disappear first.
@@ -30,11 +36,10 @@ export function ModulesSection({ tracker, onAdd, ...actions }: Props) {
     actions.onDelete(module)
   }
   /** The button that opened the dialog is gone after deleting, so the next Module's takes its place, or Add Module. */
-  const focusAfterDelete = (event: Event) => {
+  const focusAfterDelete = () => {
     if (gap.current === undefined) return
     const neighbour = modules[Math.min(gap.current, modules.length - 1)]
     gap.current = undefined
-    event.preventDefault()
     const button = neighbour ? deleteButtons.current.get(neighbour.id) : addButton.current
     button?.focus()
   }
@@ -48,7 +53,7 @@ export function ModulesSection({ tracker, onAdd, ...actions }: Props) {
           </h2>
           <p className="text-sm text-muted-foreground">Listed in Course order, which Previous and Next follow.</p>
         </div>
-        <Button ref={addButton} onClick={onAdd}>
+        <Button ref={addButton} autoFocus={edited === "new"} onClick={onAdd}>
           <Plus /> Add Module
         </Button>
       </div>
@@ -87,40 +92,32 @@ export function ModulesSection({ tracker, onAdd, ...actions }: Props) {
                   </TableCell>
                   <TableCell>
                     <div className="-ml-2.5 flex">
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        aria-label={`Edit ${module.title}`}
-                        title="Edit"
+                      <IconButton
+                        label={`Edit ${module.title}`}
+                        autoFocus={edited === module.id}
                         onClick={() => actions.onEdit(module)}
                       >
                         <Pencil />
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        aria-label={`Duplicate ${module.title}`}
-                        title="Duplicate"
+                      </IconButton>
+                      <IconButton
+                        label={`Duplicate ${module.title}`}
                         onClick={() => actions.onDuplicate(module)}
                       >
                         <Copy />
-                      </Button>
-                      <Button
+                      </IconButton>
+                      <IconButton
                         ref={(button) => {
                           if (button) deleteButtons.current.set(module.id, button)
                           return () => void deleteButtons.current.delete(module.id)
                         }}
-                        variant="ghost"
-                        size="icon"
-                        aria-label={`Delete ${module.title}`}
-                        title="Delete"
+                        label={`Delete ${module.title}`}
                         onClick={() => {
                           setToDelete(module)
                           setAsking(true)
                         }}
                       >
                         <Trash2 />
-                      </Button>
+                      </IconButton>
                     </div>
                   </TableCell>
                 </TableRow>
@@ -141,7 +138,7 @@ export function ModulesSection({ tracker, onAdd, ...actions }: Props) {
         destructive
         onClose={() => setAsking(false)}
         onConfirm={() => toDelete && confirmDelete(toDelete)}
-        onCloseAutoFocus={focusAfterDelete}
+        onClosed={focusAfterDelete}
       >
         {toDelete && whatIsLost(tracker, toDelete)}
       </ConfirmDialog>
@@ -160,49 +157,40 @@ function whatIsLost(tracker: Tracker, { id, html, notes }: Module): string {
     .join(" ")
 }
 
-type MoveProps = { title: string; first: boolean; last: boolean; onMove: (direction: "up" | "down") => void }
+type MoveProps = { title: string; first: boolean; last: boolean; onMove: (direction: Direction) => void }
 
 function MoveButtons({ title, first, last, onMove }: MoveProps) {
-  const up = useRef<HTMLButtonElement>(null)
-  const down = useRef<HTMLButtonElement>(null)
-  const pressed = useRef<"up" | "down">(undefined)
-
-  // At the end, the pressed button is disabled and would lose the focus.
-  useEffect(() => {
-    if (first && pressed.current === "up") down.current?.focus()
-    if (last && pressed.current === "down") up.current?.focus()
-    pressed.current = undefined
-  }, [first, last])
-
-  const move = (direction: "up" | "down") => {
-    pressed.current = direction
-    onMove(direction)
-  }
+  const { back, forward, pressed } = useStepButtons(first, last)
 
   return (
     <>
-      <Button
-        ref={up}
-        variant="ghost"
-        size="icon"
+      <IconButton
+        ref={back}
         disabled={first}
-        aria-label={`Move ${title} up`}
-        title="Move up"
-        onClick={() => move("up")}
+        label={`Move ${title} up`}
+        onClick={() => {
+          pressed.current = "back"
+          onMove("up")
+        }}
       >
         <ArrowUp />
-      </Button>
-      <Button
-        ref={down}
-        variant="ghost"
-        size="icon"
+      </IconButton>
+      <IconButton
+        ref={forward}
         disabled={last}
-        aria-label={`Move ${title} down`}
-        title="Move down"
-        onClick={() => move("down")}
+        label={`Move ${title} down`}
+        onClick={() => {
+          pressed.current = "forward"
+          onMove("down")
+        }}
       >
         <ArrowDown />
-      </Button>
+      </IconButton>
     </>
   )
+}
+
+/** Its name includes the Module's title, because every row has the same buttons. */
+function IconButton({ label, ...props }: React.ComponentProps<typeof Button> & { label: string }) {
+  return <Button variant="ghost" size="icon" aria-label={label} title={label} {...props} />
 }

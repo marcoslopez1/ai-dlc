@@ -118,8 +118,10 @@ export function editModule(tracker: Tracker, id: string, { title, html }: Module
   return updateModule(tracker, id, { title: title.trim(), html })
 }
 
+export type Direction = "up" | "down"
+
 /** Changes nothing at the ends. */
-export function moveModule(tracker: Tracker, id: string, direction: "up" | "down"): Tracker {
+export function moveModule(tracker: Tracker, id: string, direction: Direction): Tracker {
   const from = tracker.modules.findIndex((m) => m.id === id)
   const to = direction === "up" ? from - 1 : from + 1
   const module = tracker.modules[from]
