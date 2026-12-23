@@ -21,7 +21,7 @@ export function Study({ modules, module, onOpen, onSetDone, onSetNotes, onAddCon
 
   return (
     <main className="flex min-h-0 flex-1 flex-col">
-      {/* The key gives each Module fresh scroll areas, so its Content and Notes open at the top. */}
+      {/* The key gives each Module its own Notes and fresh scroll areas, so both open at the top. */}
       <div key={module.id} className="flex min-h-0 flex-1">
         <article className="min-w-0 flex-1 overflow-y-auto">
           <div className="mx-auto max-w-[720px] px-8 pt-14 pb-16">

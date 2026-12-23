@@ -64,3 +64,13 @@ test("long Notes scroll inside their panel", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 1 })).toBeInViewport({ ratio: 1 })
   expect(await notes(page, "Pick your path").evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true)
 })
+
+test("one undo in Notes takes back more than a letter", async ({ page }) => {
+  await notes(page, "Pick your path").pressSequentially("Something")
+  await page.keyboard.press("ControlOrMeta+Z")
+  expect((await notes(page, "Pick your path").inputValue()).length).toBeLessThan("Something".length - 1)
+  await page.keyboard.press("ControlOrMeta+Shift+Z")
+  await expect(notes(page, "Pick your path")).toHaveValue("Something")
+  await page.reload()
+  await expect(notes(page, "Pick your path")).toHaveValue("Something")
+})
