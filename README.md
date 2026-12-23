@@ -1,6 +1,6 @@
 # Course Tracker
 
-A personal web app for working through one course: every Module in order, with what is Done and how far you've got. Everything is stored in your browser.
+A web app for working through one course: every Module in order, with what is Done and how far you've got. Your data is stored only in your browser.
 
 Open it at <https://marcoslopez1.github.io/ai-dlc/>.
 
@@ -32,7 +32,7 @@ Your data is tied to the address. Renaming the repo or the GitHub account change
 - `src/useTracker.ts`: holds the current data; every change goes through it, so every change is saved
 - `src/draft.ts`: what is being typed on the edit page, and whether it has changed or can be saved
 - `src/contentFormats.ts`: the formats that Content can hold, and the cleaning that limits any HTML to them
-- `src/storage.ts`: loads and saves the data in the browser ([ADR-0001](docs/adr/0001-store-data-in-the-browser.md))
+- `src/storage.ts`: loads and saves the data in the browser ([ADR-0002](docs/adr/0002-lessons-in-the-app-learner-data-in-the-browser.md))
 - `src/components/ui`: shadcn/ui components
 - `e2e`: browser tests
 - `e2e/fixtures/sample-email.html`: a made-up, messy lesson email for testing paste
