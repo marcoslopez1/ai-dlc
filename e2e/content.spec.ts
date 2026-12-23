@@ -149,10 +149,11 @@ for (const [name, selector] of [
 
 test("blank lines take the same space when read as in the editor", async ({ page }) => {
   await storeContent(page, "<h2></h2><p>a<br></p><p></p><pre><code>b\n</code></pre><pre><code></code></pre><p>c</p>")
-  const heights = (place: ReturnType<typeof shownContent>) =>
-    place.locator("h2, p, pre").evaluateAll((all) => all.map((el) => el.clientHeight))
+  const heights = async (place: ReturnType<typeof shownContent>) => {
+    await expect(place.locator("h2, p, pre")).toHaveCount(6)
+    return place.locator("h2, p, pre").evaluateAll((all) => all.map((el) => el.clientHeight))
+  }
   const read = await heights(shownContent(page))
-  expect(read).toHaveLength(6)
   await editContent(page)
   expect(read).toEqual(await heights(editor(page)))
 })
