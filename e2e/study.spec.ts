@@ -96,7 +96,8 @@ test("moving to another Module never changes what is Done", async ({ page }) => 
   await expect(moduleList(page).filter({ has: page.getByRole("img", { name: "Done" }) })).toHaveText([/Grill with docs/])
 })
 
-test("Done marks survive a reload, which opens the first Module that isn't Done", async ({ page }) => {
+// The Publish workflow also runs this one on the published app.
+test("Done marks survive a reload, which opens the first Module that isn't Done", { tag: "@live" }, async ({ page }) => {
   await button(page, "Mark as done").click()
   await inList(page, "Prototype and handoff").click()
   await button(page, "Mark as done").click()
