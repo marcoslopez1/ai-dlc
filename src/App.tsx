@@ -18,7 +18,7 @@ import { useTracker } from "./useTracker"
 type Screen = { name: "study" } | { name: "settings" } | { name: "edit"; draft: Draft }
 
 export function App() {
-  const { tracker, loaded, saveFailed, change, changeIfSaved } = useTracker()
+  const { tracker, loaded, saveFailed, change, changeIfSaved, replaceIfSaved } = useTracker()
   const { theme, switchTheme } = useTheme()
   const [chosenId, setChosenId] = useState<string>()
   const [screen, setScreen] = useState<Screen>({ name: "study" })
@@ -58,12 +58,13 @@ export function App() {
 
   const exportBackup = () => {
     const now = new Date()
-    downloadBackup(createBackup(tracker, now), now)
-    change((tracker) => createBackup(tracker, now))
+    const backup = createBackup(tracker, now)
+    downloadBackup(backup, now)
+    change(() => backup)
     toast("Backup exported")
   }
   const importBackup = (backup: Tracker) => {
-    const saved = changeIfSaved(() => backup)
+    const saved = replaceIfSaved(backup)
     if (saved) toast("Backup imported")
     return saved
   }

@@ -109,6 +109,6 @@ const TWO_WEEKS = 14 * 24 * 60 * 60 * 1000
 /** Without a Backup, that is as soon as the learner has something to lose. */
 export function backupIsOverdue(tracker: Tracker, now: Date): boolean {
   if (tracker.lastBackupAt) return now.getTime() - Date.parse(tracker.lastBackupAt) > TWO_WEEKS
-  const supplied = new Map(startingTracker().modules.map((m) => [m.id, m.html]))
-  return tracker.modules.some((m) => m.notes !== "" || m.done || m.html !== (supplied.get(m.id) ?? ""))
+  const originals = new Map(startingTracker().modules.map((m) => [m.id, m.html]))
+  return tracker.modules.some((m) => m.notes !== "" || m.done || m.html !== (originals.get(m.id) ?? ""))
 }

@@ -12,6 +12,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
+import { Card, CardContent } from "@/components/ui/card"
 import { readBackupFile } from "./backupFile"
 import { backupIsOverdue, type Tracker } from "./tracker"
 
@@ -40,77 +41,78 @@ export function BackupCard({ tracker, onExport, onImport }: Props) {
   }
 
   return (
-    <section
-      aria-labelledby="backup-heading"
-      className="flex flex-col gap-4 rounded-xl border bg-card p-6 text-card-foreground shadow-sm"
-    >
-      <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-4">
-        <div className="flex flex-1 basis-80 flex-col gap-1.5 text-sm">
-          <h2 id="backup-heading" className="text-base font-semibold">
-            Backup
-          </h2>
-          <p className="max-w-[56ch] text-pretty text-muted-foreground">
-            Everything is stored in this browser only. Clearing its site data erases your Modules, Notes and Done marks,
-            so export a Backup regularly.
-          </p>
-          <p>{tracker.lastBackupAt ? `Last Backup: ${formatDate(tracker.lastBackupAt)}` : "No Backup yet"}</p>
-          {backupIsOverdue(tracker, new Date()) && (
-            <p className="flex items-center gap-1.5 font-medium">
-              <Clock aria-hidden className="size-4 shrink-0" />
-              {tracker.lastBackupAt ? "Your last Backup is over two weeks old." : "Export one to keep your work safe."}
-            </p>
+    <Card asChild>
+      <section aria-labelledby="backup-heading">
+        <CardContent className="flex flex-col gap-4">
+          <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-4">
+            <div className="flex flex-1 basis-80 flex-col gap-1.5 text-sm">
+              <h2 id="backup-heading" className="text-base font-semibold">
+                Backup
+              </h2>
+              <p className="max-w-[56ch] text-pretty text-muted-foreground">
+                Everything is stored in this browser only. Clearing its site data erases your Modules, Notes and Done marks,
+                so export a Backup regularly.
+              </p>
+              <p>{tracker.lastBackupAt ? `Last Backup: ${formatDate(tracker.lastBackupAt)}` : "No Backup yet"}</p>
+              {backupIsOverdue(tracker, new Date()) && (
+                <p className="flex items-center gap-1.5 font-medium">
+                  <Clock aria-hidden className="size-4 shrink-0" />
+                  {tracker.lastBackupAt ? "Your last Backup is over two weeks old." : "Export one to keep your work safe."}
+                </p>
+              )}
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <Button variant="outline" onClick={onExport}>
+                <Download /> Export Backup
+              </Button>
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setProblem(undefined)
+                  setWarning(true)
+                }}
+              >
+                <Upload /> Import Backup
+              </Button>
+            </div>
+          </div>
+          {problem && (
+            <Alert variant="destructive">
+              <TriangleAlert />
+              <AlertDescription>{PROBLEMS[problem]}</AlertDescription>
+            </Alert>
           )}
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Button variant="outline" onClick={onExport}>
-            <Download /> Export Backup
-          </Button>
-          <Button
-            variant="outline"
-            onClick={() => {
-              setProblem(undefined)
-              setWarning(true)
+          <input
+            ref={fileInput}
+            type="file"
+            accept=".json,application/json"
+            aria-label="Backup file"
+            className="hidden"
+            onChange={(event) => {
+              const file = event.target.files?.[0]
+              // Otherwise choosing the same file again wouldn't count as a change.
+              event.target.value = ""
+              if (file) void importFile(file)
             }}
-          >
-            <Upload /> Import Backup
-          </Button>
-        </div>
-      </div>
-      {problem && (
-        <Alert variant="destructive">
-          <TriangleAlert />
-          <AlertDescription>{PROBLEMS[problem]}</AlertDescription>
-        </Alert>
-      )}
-      <input
-        ref={fileInput}
-        type="file"
-        accept=".json,application/json"
-        aria-label="Backup file"
-        className="hidden"
-        onChange={(event) => {
-          const file = event.target.files?.[0]
-          // Otherwise choosing the same file again wouldn't count as a change.
-          event.target.value = ""
-          if (file) void importFile(file)
-        }}
-      />
-      <AlertDialog open={warning} onOpenChange={setWarning}>
-        <AlertDialogContent className="gap-6 rounded-xl bg-popover sm:max-w-[480px]">
-          <AlertDialogHeader>
-            <AlertDialogTitle>Replace everything with a Backup?</AlertDialogTitle>
-            <AlertDialogDescription>
-              Importing replaces every Module here, with its Content, Notes and Done marks. Export a Backup first if you
-              want to keep them.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={() => fileInput.current?.click()}>Choose Backup file</AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-    </section>
+          />
+          <AlertDialog open={warning} onOpenChange={setWarning}>
+            <AlertDialogContent className="gap-6 rounded-xl bg-popover sm:max-w-[480px]">
+              <AlertDialogHeader>
+                <AlertDialogTitle>Replace everything with a Backup?</AlertDialogTitle>
+                <AlertDialogDescription>
+                  Importing replaces every Module here, with its Content, Notes and Done marks. Export a Backup first if you
+                  want to keep them.
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                <AlertDialogAction onClick={() => fileInput.current?.click()}>Choose Backup file</AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
+        </CardContent>
+      </section>
+    </Card>
   )
 }
 

@@ -175,3 +175,13 @@ test("a small reminder shows when a Backup is overdue, until one is exported", a
   await openSettings(page)
   await expect(reminder(page)).toHaveText("Your last Backup is over two weeks old.")
 })
+
+test("importing a Backup clears the message that stored data couldn't be read", async ({ page }) => {
+  await openWithStored(page, "damaged")
+  const unreadable = page.getByRole("alert").filter({ hasText: "Your saved data couldn't be read" })
+  await expect(unreadable).toBeVisible()
+  await openSettings(page)
+  await importBackup(page, backup(module({})))
+  await expect(rows(page)).toHaveCount(2)
+  await expect(unreadable).toHaveCount(0)
+})

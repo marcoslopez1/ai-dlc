@@ -6,7 +6,7 @@ type Change = (tracker: Tracker) => Tracker
 
 /** Holds the current Tracker. Every change goes through here, so that every change is saved and a failed save is noticed. */
 export function useTracker() {
-  const [loaded] = useState(loadTracker)
+  const [loaded, setLoaded] = useState(loadTracker)
   const [tracker, setTracker] = useState(() => (loaded.state === "loaded" ? loaded.tracker : startingTracker()))
   const [saveFailed, setSaveFailed] = useState(false)
   // Up to date even between renders, so that two quick changes build on each other.
@@ -22,6 +22,13 @@ export function useTracker() {
     setTracker(next)
   }
 
+  const changeIfSaved = (change: Change) => {
+    const next = change(latest.current)
+    const saved = save(next)
+    if (saved) show(next)
+    return saved
+  }
+
   return {
     tracker,
     loaded,
@@ -34,10 +41,11 @@ export function useTracker() {
       save(next)
     },
     /** Makes the change only if it can be saved. Returns whether it was. */
-    changeIfSaved(change: Change) {
-      const next = change(latest.current)
-      const saved = save(next)
-      if (saved) show(next)
+    changeIfSaved,
+    /** Replaces everything, only if it can be saved. What was loaded at the start no longer matters then. */
+    replaceIfSaved(next: Tracker) {
+      const saved = changeIfSaved(() => next)
+      if (saved) setLoaded({ state: "loaded", tracker: next })
       return saved
     },
   }
