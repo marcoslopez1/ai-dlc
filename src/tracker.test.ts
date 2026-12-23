@@ -21,7 +21,7 @@ import {
   type Tracker,
 } from "./tracker"
 
-/** The course as it was before its lessons were shared. */
+/** The course as it was when learners had to paste its Content themselves. */
 const COURSE: Course = {
   version: 1,
   modules: [
@@ -281,7 +281,7 @@ describe("a course file", () => {
   })
 })
 
-describe("data saved before the lessons were shared", () => {
+describe("data saved before the course had Originals", () => {
   const before = (tracker: Tracker) => {
     const { originals: _, ...old } = tracker
     return readTracker(JSON.parse(JSON.stringify(old)))!
@@ -383,6 +383,30 @@ describe("a course update", () => {
     expect(updateFromCourse(left, course(a, c)).modules).toEqual(tracker.modules)
   })
 
+  test("never brings back a Module that the learner deleted after it left the course", () => {
+    const deleted = without(updateFromCourse(setDone(first, "b", true), course(a, c)), "b")
+    expect(titles(updateFromCourse(deleted, course(a, b, c)))).toEqual(["a", "c"])
+    const read = readBackup(JSON.stringify(createBackup(deleted, new Date())), (html) => html)
+    if (read.state !== "read") throw new Error(read.state)
+    expect(titles(updateFromCourse(read.tracker, course(a, b, c)))).toEqual(["a", "c"])
+  })
+
+  test("corrects an unedited Module that left the course and came back, but not an edited one", () => {
+    const back = (tracker: Tracker) => updateFromCourse(updateFromCourse(tracker, course(a, c)), course(a, corrected, c))
+    expect(back(setDone(first, "b", true)).modules[1]).toEqual({ ...corrected, notes: "", done: true })
+    const edited = editModule(first, "b", { title: "My title", html: b.html })
+    expect(back(edited).modules).toEqual(edited.modules)
+  })
+
+  test("brings back a Module that left the course unused, when it returns", () => {
+    expect(titles(updateFromCourse(updateFromCourse(first, course(a, c)), course(a, b, c)))).toEqual(["a", "b", "c"])
+  })
+
+  test("doesn't take away a Module of the learner's own once its Notes are cleared", () => {
+    const left = updateFromCourse(setNotes(first, "b", "Mine"), course(a, c))
+    expect(titles(updateFromCourse(setNotes(left, "b", ""), course(a, c)))).toEqual(["a", "b", "c"])
+  })
+
   test("never touches a Module that the learner added", () => {
     const tracker = addModule(first, { title: b.title, html: b.html })
     expect(updateFromCourse(tracker, course(a, corrected, c)).modules[3]).toEqual(tracker.modules[3])
@@ -395,9 +419,16 @@ describe("a course update", () => {
     expect(updated.modules).toEqual(tracker.modules)
   })
 
-  test("doesn't count as something to back up", () => {
+  test("doesn't count as something to back up, even for a Module that the learner only renamed", () => {
     const now = new Date("2026-12-23T10:00:00.000Z")
     expect(backupIsOverdue(updateFromCourse(first, course(a, corrected, c)), now)).toBe(false)
+
+    let renamed = editModule(first, "b", { title: "My title", html: b.html })
+    renamed = updateFromCourse(renamed, course(a, corrected, c))
+    renamed = updateFromCourse(renamed, course(a, { ...corrected, html: "<p>Best</p>" }, c))
+    expect(backupIsOverdue(renamed, now)).toBe(false)
+    expect(backupIsOverdue(editModule(renamed, "b", { title: "My title", html: "" }), now)).toBe(true)
+    expect(backupIsOverdue(editModule(renamed, "b", { title: "My title", html: "<p>Mine</p>" }), now)).toBe(true)
   })
 })
 

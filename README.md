@@ -21,16 +21,16 @@ The browser tests build the app and start it themselves. They need Playwright's 
 
 ## Publishing
 
-### Sharing lessons
+### Sharing the course
 
-Everyone starts with the course in `src/course.json`. The repo and the site are public, and old versions stay in the repo's history, so add only lessons whose author has agreed to that. Until then, the course keeps its seven Modules without Content.
+Everyone starts with the course in `src/course.json`. The repo and the site are public, and old versions stay in the repo's history, so add Content only when its author has agreed to that. Until then, the course keeps its seven Modules without Content.
 
-1. Prepare the lessons in the app, in Settings. Correct a Module by editing it: a Module added in its place counts as a new one for learners.
+1. Prepare the Modules in the app, in Settings. Correct a Module by editing it: a Module added in its place counts as a new one for learners.
 2. Choose **Export course**. It downloads `course.json` with every Module's title, Content and order, without Notes and Done marks.
-3. Open the file and check that it holds only what everyone should see. To leave a Module out, remove its whole entry. Never change an `id`: it connects a lesson to each learner's Notes and Done mark.
+3. Open the file and check that it holds only what everyone should see. To leave a Module out, remove its whole entry. Never change an `id`: it connects the Module to each learner's Notes and Done mark.
 4. Replace `src/course.json` with it, run `npm run check` and push to `main`.
 
-Learners get the change the next time they open the app. Modules that they edited stay as they are, and so do all Notes and Done marks. A Module that is no longer in the file disappears for learners who never used it, and becomes the others' own.
+Learners get the change the next time they open the app. Modules that they edited stay as they are, and so do all Notes and Done marks. A new order only reaches people who open the app for the first time, because learners keep their own. A Module that is no longer in the file disappears for learners who never used it, and becomes the others' own.
 
 ### On GitHub
 
@@ -51,6 +51,7 @@ Your data is tied to the address. Renaming the repo or the GitHub account change
 - `src/contentFormats.ts`: the formats that Content can hold, and the cleaning that limits any HTML to them
 - `src/course.json`: the Originals, which everyone starts with
 - `src/courseFile.ts`: loads that file, and downloads a new one
+- `src/download.ts`: downloads data as a JSON file
 - `src/backupFile.ts`: downloads a Backup as a file, and reads one back
 - `src/storage.ts`: loads and saves the data in the browser ([ADR-0002](docs/adr/0002-originals-in-the-app-learner-data-in-the-browser.md))
 - `src/components/ui`: shadcn/ui components

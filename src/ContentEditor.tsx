@@ -2,7 +2,7 @@ import type { ChainedCommands, Editor } from "@tiptap/core"
 import { EditorContent, useEditor, useEditorState } from "@tiptap/react"
 import { Bold, Heading2, List, ListOrdered, SquareCode } from "lucide-react"
 import { Toggle } from "@/components/ui/toggle"
-import { contentFormats, keepSpaces, tidyEmail } from "./contentFormats"
+import { contentFormats, keepSpaces, tidyEmail, withoutBlankEnd } from "./contentFormats"
 
 /** The toolbar's buttons. */
 const TOOLS = [
@@ -99,6 +99,5 @@ export function ContentEditor({ html, onChange, labelledBy, describedBy }: Props
 
 function contentOf(editor: Editor): string {
   if (!editor.getText().trim()) return ""
-  // Leaving a code block at the end adds an empty line to type on. It isn't part of the Content.
-  return editor.getHTML().replace(/(<p><\/p>)+$/, "")
+  return withoutBlankEnd(editor.getHTML())
 }

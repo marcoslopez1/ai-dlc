@@ -11,11 +11,14 @@ export const TITLES = [
   "The full loop",
 ]
 
-/** From now on, the app gets this course instead of the one in the repo. */
-export const serveCourse = (browser: BrowserContext | Page, modules: Course["modules"]) =>
-  browser.route(/\/course-[^/]*\.json$/, (route) => route.fulfill({ json: { version: 1, modules } }))
+/** The course file, whose name changes with its text. */
+export const COURSE_FILE = /\/course-[^/]*\.json$/
 
-/** Starts with seven Modules without Content, whatever the course in the repo holds, so that lessons can change freely. */
+/** From now on, the app gets this course instead of the one in the repo. */
+export const serveCourse = (target: BrowserContext | Page, modules: Course["modules"]) =>
+  target.route(COURSE_FILE, (route) => route.fulfill({ json: { version: 1, modules } }))
+
+/** Starts with seven Modules without Content, whatever the course in the repo holds, so that the course can change freely. */
 export const test = base.extend({
   context: async ({ context }, use) => {
     await serveCourse(

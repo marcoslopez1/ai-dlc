@@ -10,10 +10,17 @@ export type Original = Pick<Module, "id" | "title" | "html">
 export type Course = { version: 1; modules: Original[] }
 
 /**
- * List position is the Course order. `originals` are the ones this Tracker last got from the course, plus those of
- * Modules that the learner deleted, so that these don't come back.
+ * List position is the Course order. `originals` are the ones this Tracker last got from the course.
+ * `earlierOriginals` are those that the course has moved on from, but the learner's Tracker hasn't: of Modules that left
+ * the course and are now the learner's own, of Modules that the learner deleted, and of edited Modules corrected since.
  */
-export type Tracker = { version: 1; modules: Module[]; originals: Original[]; lastBackupAt: string | null }
+export type Tracker = {
+  version: 1
+  modules: Module[]
+  originals: Original[]
+  earlierOriginals: Original[]
+  lastBackupAt: string | null
+}
 
 /** The Originals of every Tracker saved before it kept its own. Never change these, even when the course changes. */
 const FIRST_ORIGINALS: Original[] = [
@@ -27,7 +34,7 @@ const FIRST_ORIGINALS: Original[] = [
 ].map((title, i) => ({ id: `start-${i + 1}`, title, html: "" }))
 
 export function startingTracker(course: Course): Tracker {
-  return { version: 1, modules: course.modules.map(startModule), originals: course.modules, lastBackupAt: null }
+  return { version: 1, modules: course.modules.map(startModule), originals: course.modules, earlierOriginals: [], lastBackupAt: null }
 }
 
 function startModule(original: Original): Module {
@@ -36,15 +43,26 @@ function startModule(original: Original): Module {
 
 /** Brings the Tracker up to date with the course, without touching anything that the learner did. */
 export function updateFromCourse(tracker: Tracker, course: Course): Tracker {
-  const latest = new Map(course.modules.map((original) => [original.id, original]))
-  const had = new Set(tracker.originals.map((original) => original.id))
   const present = new Set(tracker.modules.map((module) => module.id))
+  // The later ones win, so these are the last Originals the learner had.
+  const had = new Map([...tracker.earlierOriginals, ...tracker.originals].map((original) => [original.id, original]))
+  const earlierOriginals = [...had.values()].filter(({ id }) => !present.has(id) && !originalOf(course.modules, id))
 
   const modules = tracker.modules.flatMap((module) => {
-    if (!had.has(module.id) || isEdited(tracker, module)) return [module]
-    const original = latest.get(module.id)
-    if (original) return [{ ...module, ...original }]
-    return module.notes !== "" || module.done ? [module] : []
+    const last = had.get(module.id)
+    if (!last) return [module]
+    const latest = originalOf(course.modules, module.id)
+    if (isSame(module, last)) {
+      if (latest) return [{ ...module, ...latest }]
+      const leavesNow = originalOf(tracker.originals, module.id)
+      if (leavesNow && module.notes === "" && !module.done) return []
+      earlierOriginals.push(last)
+    } else {
+      // The one that the learner started editing from.
+      const first = originalOf(tracker.earlierOriginals, module.id) ?? last
+      if (!latest || !isSame(latest, first)) earlierOriginals.push(first)
+    }
+    return [module]
   })
   course.modules.forEach((original, i) => {
     if (had.has(original.id) || present.has(original.id)) return
@@ -52,25 +70,27 @@ export function updateFromCourse(tracker: Tracker, course: Course): Tracker {
     const position = previous ? modules.findIndex((module) => module.id === previous.id) + 1 : 0
     modules.splice(previous && position === 0 ? modules.length : position, 0, startModule(original))
   })
+  return { ...tracker, modules, originals: course.modules, earlierOriginals }
+}
 
-  const deleted = tracker.originals.filter(({ id }) => !present.has(id) && !latest.has(id))
-  return { ...tracker, modules, originals: [...course.modules, ...deleted] }
+function originalOf(originals: Original[], id: string): Original | undefined {
+  return originals.find((original) => original.id === id)
+}
+
+function isSame(a: ModuleText, b: ModuleText): boolean {
+  return a.title === b.title && a.html === b.html
 }
 
 /** Undefined when the Module is the same as its Original, or doesn't have one. */
 export function originalToRestore(tracker: Tracker, id: string): Original | undefined {
   const module = tracker.modules.find((m) => m.id === id)
-  return module && isEdited(tracker, module) ? tracker.originals.find((o) => o.id === id) : undefined
+  const original = originalOf(tracker.originals, id)
+  return module && original && !isSame(module, original) ? original : undefined
 }
 
 /** The course as the owner has it, for everyone. Nothing personal goes in. */
 export function createCourse(tracker: Tracker): Course {
   return { version: 1, modules: tracker.modules.map(({ id, title, html }) => ({ id, title, html })) }
-}
-
-function isEdited(tracker: Tracker, module: Module): boolean {
-  const original = tracker.originals.find((o) => o.id === module.id)
-  return !!original && (module.title !== original.title || module.html !== original.html)
 }
 
 export function setDone(tracker: Tracker, id: string, done: boolean): Tracker {
@@ -111,10 +131,11 @@ export function openModule(tracker: Tracker, chosenId: string | undefined): Modu
 /** Checks data from outside the app completely. Null when any part of it isn't a valid Tracker. */
 export function readTracker(data: unknown): Tracker | null {
   if (!isObject(data) || data.version !== 1) return null
-  const { modules, originals = FIRST_ORIGINALS, lastBackupAt } = data
-  if (!isListOf(modules, isModule) || !isListOf(originals, isOriginal)) return null
+  const { modules, originals = FIRST_ORIGINALS, earlierOriginals = [], lastBackupAt } = data
+  if (!isListOf(modules, isModule)) return null
+  if (!isListOf(originals, isOriginal) || !isListOf(earlierOriginals, isOriginal)) return null
   if (lastBackupAt !== null && !(typeof lastBackupAt === "string" && !Number.isNaN(Date.parse(lastBackupAt)))) return null
-  return { version: 1, modules, originals, lastBackupAt }
+  return { version: 1, modules, originals, earlierOriginals, lastBackupAt }
 }
 
 /** Checks a course file completely. Null when any part of it isn't valid. `limitContent` must make any HTML safe. */
@@ -166,7 +187,12 @@ export function readBackup(text: string, limitContent: (html: string) => string)
   // The Originals too, or a Module that the learner left alone could look edited.
   return {
     state: "read",
-    tracker: { ...tracker, modules: tracker.modules.map(limit), originals: tracker.originals.map(limit) },
+    tracker: {
+      ...tracker,
+      modules: tracker.modules.map(limit),
+      originals: tracker.originals.map(limit),
+      earlierOriginals: tracker.earlierOriginals.map(limit),
+    },
   }
 }
 
@@ -175,6 +201,11 @@ const TWO_WEEKS = 14 * 24 * 60 * 60 * 1000
 /** Without a Backup, that is as soon as there are Notes, Done marks or changed Content. A changed title alone doesn't count. */
 export function backupIsOverdue(tracker: Tracker, now: Date): boolean {
   if (tracker.lastBackupAt) return now.getTime() - Date.parse(tracker.lastBackupAt) > TWO_WEEKS
-  const originals = new Map(tracker.originals.map((o) => [o.id, o.html]))
-  return tracker.modules.some((m) => m.notes !== "" || m.done || m.html !== (originals.get(m.id) ?? ""))
+  const originals = [...tracker.originals, ...tracker.earlierOriginals]
+  return tracker.modules.some((module) => {
+    const supplied = originals.filter((original) => original.id === module.id).map((original) => original.html)
+    // A Module that the learner added starts without Content.
+    const unchanged = supplied.length > 0 ? supplied : [""]
+    return module.notes !== "" || module.done || !unchanged.includes(module.html)
+  })
 }

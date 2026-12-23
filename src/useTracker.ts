@@ -7,6 +7,7 @@ type Change = (tracker: Tracker) => Tracker
 /** Holds the current Tracker. Every change goes through here, so that every change is saved and a failed save is noticed. */
 export function useTracker(course: Course) {
   const [loaded, setLoaded] = useState(loadTracker)
+  // A course update isn't saved until the learner changes something: until then, every visit works it out again.
   const [tracker, setTracker] = useState(() =>
     loaded.state === "loaded" ? updateFromCourse(loaded.tracker, course) : startingTracker(course)
   )

@@ -14,7 +14,7 @@ export function CourseCard({ onExport }: { onExport: () => void }) {
       }
     >
       <p className="max-w-[56ch] text-pretty text-muted-foreground">
-        For whoever prepares the lessons: a file with every Module's title and Content, in Course order. Notes and Done
+        For whoever prepares the course: a file with every Module's title and Content, in Course order. Notes and Done
         marks are left out, so it can't replace a Backup.
       </p>
     </SettingsCard>

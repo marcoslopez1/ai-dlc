@@ -9,7 +9,7 @@ export function CourseNotLoaded() {
         <TriangleAlert />
         <AlertTitle>The course couldn't be loaded</AlertTitle>
         <AlertDescription>
-          Check your connection, then reload. Your Notes and Done marks are still in this browser.
+          Check your connection, then reload. Any Notes and Done marks you saved are still in this browser.
         </AlertDescription>
       </Alert>
       <Button variant="outline" onClick={() => location.reload()}>

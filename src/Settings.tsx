@@ -10,12 +10,13 @@ type Props = {
   tracker: Tracker
   onAdd: () => void
   onEdit: (module: Module) => void
-  onExport: () => void
-  onImport: (backup: Tracker) => boolean
+  onExportBackup: () => void
+  /** Returns whether the Backup could be saved. */
+  onImportBackup: (backup: Tracker) => boolean
   onExportCourse: () => void
 }
 
-export function Settings({ tracker, onAdd, onEdit, onExport, onImport, onExportCourse }: Props) {
+export function Settings({ tracker, onAdd, onEdit, onExportBackup, onImportBackup, onExportCourse }: Props) {
   return (
     <main className="min-h-0 flex-1 overflow-y-auto">
       <div className="mx-auto flex max-w-[1000px] flex-col gap-10 px-10 pt-12 pb-16">
@@ -76,7 +77,7 @@ export function Settings({ tracker, onAdd, onEdit, onExport, onImport, onExportC
             </Table>
           </div>
         </section>
-        <BackupCard tracker={tracker} onExport={onExport} onImport={onImport} />
+        <BackupCard tracker={tracker} onExport={onExportBackup} onImport={onImportBackup} />
         <CourseCard onExport={onExportCourse} />
       </div>
     </main>

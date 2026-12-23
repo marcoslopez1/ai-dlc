@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs"
 import { expect, type Page } from "@playwright/test"
 import {
   button,
+  COURSE_FILE,
   expectOpen,
   heading,
   inList,
@@ -47,7 +48,7 @@ test("a first visit shows every Module with its Original title and Content", asy
   await expect(page.getByText("Export one to keep your work safe.")).toHaveCount(0)
 })
 
-test("a corrected lesson arrives on the next visit and keeps Notes and Done, but an edited Module stays", async ({ page }) => {
+test("a corrected Module arrives on the next visit and keeps Notes and Done, but an edited Module stays", async ({ page }) => {
   await notes(page, "Lesson one").fill("My notes")
   await button(page, "Mark as done").click()
   await renameTo(page, "Lesson two", "My lesson two")
@@ -148,7 +149,7 @@ test("an Original can't run code", async ({ page }) => {
 
 test("a course that can't be loaded says so instead of showing an empty page, and keeps the learner's data", async ({ page }) => {
   await button(page, "Mark as done").click()
-  await page.route(/\/course-[^/]*\.json$/, (route) => route.abort())
+  await page.route(COURSE_FILE, (route) => route.abort())
   await page.reload()
   await expect(page.getByRole("alert")).toContainText("The course couldn't be loaded")
 
@@ -157,7 +158,7 @@ test("a course that can't be loaded says so instead of showing an empty page, an
   await expect(page.getByText("1 of 2 done", { exact: true })).toBeVisible()
 })
 
-test("a Backup from before the lessons were shared gets their Content where the learner had none", async ({ page }) => {
+test("a Backup from before the course had Originals gets their Content where the learner had none", async ({ page }) => {
   const saved = { notes: "", done: false }
   const modules = [
     { ...saved, id: "start-1", title: "Pick your path", html: "", notes: "My notes" },
@@ -181,4 +182,19 @@ test("a Backup from before the lessons were shared gets their Content where the 
   await expect(notes(page, "Pick your path")).toHaveValue("My notes")
   await inList(page, "Grill with docs").click()
   await expect(article(page).getByText("Pasted")).toBeVisible()
+})
+
+test("typing and undoing it leaves a Module the same as its Original, even one with blank lines at its end", async ({ page }) => {
+  await serveCourse(page, [{ ...one, html: "<p>First text</p><p></p><p></p>" }])
+  await page.reload()
+  await editModule(page, "Lesson one")
+  await editor(page).getByText("First text").click()
+  await page.keyboard.press("End")
+  await page.keyboard.type("x")
+  await expect(editor(page)).toContainText("First textx")
+  await page.keyboard.press("Backspace")
+  await expect(editor(page)).not.toContainText("First textx")
+  await button(page, "Cancel").click()
+  await expect(heading(page)).toHaveText("Settings")
+  await expect(warning(page)).toHaveCount(0)
 })

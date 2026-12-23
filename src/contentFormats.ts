@@ -55,7 +55,12 @@ export const keepSpaces: ParseOptions = { preserveWhitespace: true }
 /** Limits Content to the formats above, so that it is safe to keep. Content without any text is empty, as in the editor. */
 export function limitContent(html: string): string {
   const content = keepFormats(parseHtml(html), keepSpaces)
-  return content.textContent.trim() ? content.innerHTML : ""
+  return content.textContent.trim() ? withoutBlankEnd(content.innerHTML) : ""
+}
+
+/** The editor adds an empty line to type on after a code block. It isn't part of the Content. */
+export function withoutBlankEnd(html: string): string {
+  return html.replace(/(<p><\/p>)+$/, "")
 }
 
 /** Limits Content to the formats above, so that it is safe to show, with its blank lines as tall as in the editor. */

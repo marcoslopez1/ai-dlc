@@ -18,12 +18,12 @@ type Props = {
 
 export function EditModule({ draft, original, onChange, onCancel, onSave }: Props) {
   // The editor only reads its Content when it starts, so restoring starts a new one.
-  const [restored, setRestored] = useState(0)
+  const [timesRestored, setTimesRestored] = useState(0)
 
   /** Like any other change, it isn't saved until the learner saves it. */
   const restore = ({ title, html }: Original) => {
     onChange({ title, html })
-    setRestored((times) => times + 1)
+    setTimesRestored((times) => times + 1)
   }
 
   return (
@@ -56,7 +56,7 @@ export function EditModule({ draft, original, onChange, onCancel, onSave }: Prop
                 Paste the lesson email here. Headings, lists, links and code are kept; images are left out.
               </p>
               <ContentEditor
-                key={restored}
+                key={timesRestored}
                 html={draft.html}
                 onChange={(html) => onChange({ html })}
                 labelledBy="content-label"

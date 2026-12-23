@@ -13,7 +13,7 @@ export function StorageAlerts({ loaded, saveFailed }: { loaded: Loaded; saveFail
       {loaded.state === "unreadable" && (
         <StorageAlert title="Your saved data couldn't be read">
           The app has started again with the Modules of the course.
-          {loaded.kept && " The original is kept in this browser's storage as “course-tracker-unreadable”."}
+          {loaded.kept && " The data itself is kept in this browser's storage as “course-tracker-unreadable”."}
         </StorageAlert>
       )}
     </>

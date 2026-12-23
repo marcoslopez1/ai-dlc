@@ -116,8 +116,8 @@ export function App({ course }: { course: Course }) {
             tracker={tracker}
             onAdd={() => edit()}
             onEdit={edit}
-            onExport={exportBackup}
-            onImport={importBackup}
+            onExportBackup={exportBackup}
+            onImportBackup={importBackup}
             onExportCourse={exportCourse}
           />
         )}
