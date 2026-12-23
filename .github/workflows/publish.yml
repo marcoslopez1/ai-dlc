@@ -13,9 +13,15 @@ permissions:
   contents: read
 
 jobs:
+  check:
+    uses: ./.github/workflows/check.yml
+
   build:
+    needs: check
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    outputs:
+      script: ${{ steps.script.outputs.name }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -23,10 +29,10 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npm run test:unit
-      - run: npx playwright install --with-deps chromium
-      - run: npm run test:e2e
       - run: npm run build
+      # Its name changes with the app's code, so it shows which version is live.
+      - id: script
+        run: echo "name=$(grep -o 'assets/index-[^"]*\.js' dist/index.html)" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-pages-artifact@v5
         with:
           path: dist
@@ -40,6 +46,35 @@ jobs:
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
+    outputs:
+      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - id: deployment
         uses: actions/deploy-pages@v5
+
+  live:
+    needs: [build, publish]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      LIVE_URL: ${{ needs.publish.outputs.url }}
+      SCRIPT: ${{ needs.build.outputs.script }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      # GitHub can serve the previous version for up to 10 minutes.
+      - name: Wait for the new version
+        run: |
+          test -n "$SCRIPT"
+          for i in $(seq 66); do
+            if curl -fsS "$LIVE_URL" | grep -qF "$SCRIPT"; then exit 0; fi
+            sleep 10
+          done
+          echo "$LIVE_URL still serves another version"
+          exit 1
+      - run: npx playwright test --grep @live

@@ -11,6 +11,7 @@ Needs Node 22.12 or later. Run `npm install` once first.
 | To | Run |
 | --- | --- |
 | Start the app | `npm run dev` |
+| Check types and run all tests | `npm run check` |
 | Run the browser tests | `npm run test:e2e` |
 | Run the unit tests | `npm run test:unit` |
 | Check types | `npm run typecheck` |
@@ -20,7 +21,9 @@ The browser tests build the app and start it themselves. They need Playwright's 
 
 ## Publishing
 
-Every push to `main` runs the tests, builds the app and publishes it to GitHub Pages (`.github/workflows/publish.yml`). If a test fails, the published version stays as it was. To publish again without a change, run the Publish workflow from the repo's Actions tab.
+Every push to another branch runs `npm run check` on GitHub (`.github/workflows/check.yml`).
+
+Every push to `main` runs it too, then builds the app and publishes it to GitHub Pages (`.github/workflows/publish.yml`). If a check fails, the published version stays as it was. After publishing, the workflow waits for the new version and tests it at the real address. If its `live` job fails, the new version is already out, so look at the app. To publish again without a change, run the Publish workflow from the repo's Actions tab.
 
 This needs two repo settings: `main` as the default branch, and **Settings > Pages > Source** set to **GitHub Actions**.
 
@@ -38,4 +41,4 @@ Your data is tied to the address. Renaming the repo or the GitHub account change
 - `e2e`: browser tests
 - `e2e/fixtures/sample-email.html`: a made-up, messy lesson email for testing paste
 
-Terms are defined in [GLOSSARY.md](GLOSSARY.md).
+Terms are defined in [GLOSSARY.md](GLOSSARY.md). Changes are reviewed against [CODING_STANDARDS.md](CODING_STANDARDS.md).
