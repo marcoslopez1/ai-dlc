@@ -9,7 +9,7 @@ import { NoModules } from "./NoModules"
 import { Settings } from "./Settings"
 import { StorageAlerts } from "./StorageAlerts"
 import { Study } from "./Study"
-import { openModule, setDone, type Module } from "./tracker"
+import { openModule, setDone, setNotes, type Module } from "./tracker"
 import { UnsavedChangesDialog } from "./UnsavedChangesDialog"
 import { useTheme } from "./useTheme"
 import { useTracker } from "./useTracker"
@@ -75,6 +75,7 @@ export function App() {
               module={open}
               onOpen={study}
               onSetDone={(done) => change((tracker) => setDone(tracker, open.id, done))}
+              onSetNotes={(notes) => change((tracker) => setNotes(tracker, open.id, notes))}
               onAddContent={() => edit(open)}
             />
           ) : (

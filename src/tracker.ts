@@ -28,6 +28,10 @@ export function setDone(tracker: Tracker, id: string, done: boolean): Tracker {
   return updateModule(tracker, id, { done })
 }
 
+export function setNotes(tracker: Tracker, id: string, notes: string): Tracker {
+  return updateModule(tracker, id, { notes })
+}
+
 export function progress(tracker: Tracker) {
   return { done: tracker.modules.filter((m) => m.done).length, total: tracker.modules.length }
 }

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest"
-import { addModule, editModule, firstModuleToOpen, openModule, progress, readTracker, setDone, startingTracker, type Tracker } from "./tracker"
+import { addModule, editModule, firstModuleToOpen, openModule, progress, readTracker, setDone, setNotes, startingTracker, type Tracker } from "./tracker"
 
 const markDone = (tracker: Tracker, ...positions: number[]) =>
   positions.reduce((t, position) => setDone(t, t.modules[position - 1]!.id, true), tracker)
@@ -70,6 +70,21 @@ describe("editing a Module", () => {
 
     expect(modules[1]).toEqual({ ...before, title: "Grill me", html: "<p>New</p>" })
     expect(modules.toSpliced(1, 1)).toEqual(start.modules.toSpliced(1, 1))
+  })
+})
+
+describe("Notes", () => {
+  const tracker = markDone(startingTracker(), 2)
+  const id = tracker.modules[1]!.id
+
+  test("belong to one Module, and changing them leaves everything else alone", () => {
+    const { modules } = setNotes(tracker, id, " Ask more\nquestions ")
+    expect(modules[1]).toEqual({ ...tracker.modules[1], notes: " Ask more\nquestions " })
+    expect(modules.toSpliced(1, 1)).toEqual(tracker.modules.toSpliced(1, 1))
+  })
+
+  test("stay when the Module is marked not Done", () => {
+    expect(setDone(setNotes(tracker, id, "Keep me"), id, false).modules[1]).toMatchObject({ notes: "Keep me", done: false })
   })
 })
 

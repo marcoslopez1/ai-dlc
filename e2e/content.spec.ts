@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs"
 import { expect, test, type Page } from "@playwright/test"
-import { button, expectOpen, heading, inList, KEY, openSettings, openWithStored, rows, title, warning } from "./helpers"
+import { button, expectOpen, heading, inList, notes, openSettings, openWithStored, rows, title, warning } from "./helpers"
 
 const sampleEmail = readFileSync(new URL("./fixtures/sample-email.html", import.meta.url), "utf8")
 const editor = (page: Page) => page.getByRole("textbox", { name: "Content" })
@@ -358,5 +358,5 @@ test("editing Content leaves the Notes and Done mark alone", async ({ page }) =>
   await page.keyboard.type("New ")
   await saveAndRead(page)
   await expect(page.getByText("1 of 1 done", { exact: true })).toBeVisible()
-  expect(await page.evaluate((key) => localStorage.getItem(key), KEY)).toContain('"notes":"My notes"')
+  await expect(notes(page, "Pick your path")).toHaveValue("My notes")
 })

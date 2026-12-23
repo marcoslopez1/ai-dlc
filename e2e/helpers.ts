@@ -55,3 +55,5 @@ export const painted = (page: Page, color: string) =>
     context.fillRect(0, 0, 1, 1)
     return [...context.getImageData(0, 0, 1, 1).data]
   }, color)
+
+export const notes = (page: Page, module: string) => page.getByRole("textbox", { name: `Notes for ${module}` })
